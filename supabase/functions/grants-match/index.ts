@@ -1,5 +1,5 @@
 import { corsHeaders, json } from '../_shared/cors.ts';
-import { ConfigError, getAdmin, isQuotaError, readQuota, requireUser } from '../_shared/admin.ts';
+import { accountFlags, ConfigError, getAdmin, isQuotaError, readQuota, requireUser } from '../_shared/admin.ts';
 import { completePickaxe, PickaxeError } from '../_shared/pickaxe.ts';
 import { parseGrantResult } from '../_shared/grantMatch.ts';
 
@@ -23,6 +23,8 @@ Deno.serve(async (req) => {
   try {
     const user = await requireUser(req);
     if (!user) return json({ error: 'Please sign in to continue.' }, 401);
+    const flags = await accountFlags(getAdmin(), user.id);
+    if (flags.banned) return json({ error: 'This account is suspended.' }, 403);
     const admin = getAdmin();
     const body = await req.json().catch(() => ({}));
 
@@ -137,6 +139,9 @@ Deno.serve(async (req) => {
     if (insertError || !run) {
       if (isQuotaError(insertError)) {
         return json({ error: 'You have used your grant matches on this account.' }, 429);
+      }
+      if (`${insertError?.message || ''}`.includes('ACCOUNT_BANNED')) {
+        return json({ error: 'This account is suspended.' }, 403);
       }
       console.error('[grants-match] insert', insertError?.message);
       return json({ error: 'Could not save this match. Please try again.' }, 500);

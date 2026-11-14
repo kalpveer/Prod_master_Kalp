@@ -1,5 +1,5 @@
 import { corsHeaders, json } from '../_shared/cors.ts';
-import { ConfigError, getAdmin, isQuotaError, readQuota, requireUser } from '../_shared/admin.ts';
+import { accountFlags, ConfigError, getAdmin, isQuotaError, readQuota, requireUser } from '../_shared/admin.ts';
 import { completePickaxe, PickaxeError } from '../_shared/pickaxe.ts';
 
 const DAILY_LIMIT = Math.max(1, Number(Deno.env.get('IDEA_DAILY_LIMIT')) || 5);
@@ -58,6 +58,8 @@ Deno.serve(async (req) => {
     }
 
     const admin = getAdmin();
+    const flags = await accountFlags(admin, user.id);
+    if (flags.banned) return json({ error: 'This account is suspended.' }, 403);
     const staleBefore = new Date(Date.now() - STALE_MS).toISOString();
     await admin
       .from('idea_reports')
@@ -84,7 +86,7 @@ Deno.serve(async (req) => {
       .select('id', { count: 'exact', head: true })
       .eq('user_id', user.id)
       .gte('created_at', since);
-    if ((recent ?? 0) >= DAILY_LIMIT) {
+    if (!flags.god && (recent ?? 0) >= DAILY_LIMIT) {
       return json({ error: `You can run ${DAILY_LIMIT} validations per day. Try again tomorrow.` }, 429);
     }
 
@@ -107,6 +109,9 @@ Deno.serve(async (req) => {
     if (insertError || !row) {
       if (isQuotaError(insertError)) {
         return json({ error: 'You have used your validations on this account.' }, 429);
+      }
+      if (`${insertError?.message || ''}`.includes('ACCOUNT_BANNED')) {
+        return json({ error: 'This account is suspended.' }, 403);
       }
       console.error('[idea-generate] insert failed', insertError?.message);
       return json({ error: 'Could not start your report. Please try again.' }, 500);

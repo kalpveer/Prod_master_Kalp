@@ -9,6 +9,7 @@ export interface AccountQuota {
   extra: number;
   limit: number;
   remaining: number;
+  unlimited?: boolean;
 }
 
 export interface SlotPack {
@@ -64,8 +65,10 @@ export async function readAccountQuota(module: SlotModule): Promise<AccountQuota
   const free = Number(data.free_limit) || INCLUDED_SLOTS;
   const extra = Number(data.extra_slots) || 0;
   const used = (Number(data.used) || 0) + running;
-  const limit = free + extra;
-  return { used, free, extra, limit, remaining: Math.max(0, limit - used) };
+  const { data: profile } = await supabase.from('profiles').select('god_mode').maybeSingle();
+  const unlimited = Boolean(profile?.god_mode);
+  const limit = unlimited ? used + 1_000_000 : free + extra;
+  return { used, free, extra, limit, remaining: Math.max(0, limit - used), unlimited };
 }
 
 export async function listSlotPacks(module: SlotModule): Promise<SlotPack[]> {

@@ -798,6 +798,8 @@
   background: var(--vl-card);
   box-shadow: 0 12px 32px color-mix(in srgb, #000 28%, transparent);
 }
+.vl-switch.is-idle .vl-switch__pill { opacity: 0; }
+.vl-account__menu a,
 .vl-account__menu button {
   display: flex;
   align-items: center;
@@ -812,6 +814,10 @@
   text-align: left;
   cursor: pointer;
 }
+.vl-account__menu a {
+  text-decoration: none;
+}
+.vl-account__menu a:hover,
 .vl-account__menu button:hover {
   background: color-mix(in srgb, var(--vl-fg) 7%, transparent);
 }
@@ -910,4 +916,266 @@
 .vl-overlay__field::selection {
   background: color-mix(in srgb, var(--vl-fg) 18%, transparent);
   color: var(--vl-fg);
+}
+
+.vl-admin {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.vl-admin__workspace {
+  flex: 1;
+  min-height: 0;
+  width: min(1120px, calc(100% - 24px));
+  margin: 12px auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vl-admin__workspace > h1 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.vl-admin__lead,
+.vl-admin__status {
+  margin: 8px 0 0;
+  max-width: 62ch;
+  color: var(--vl-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.vl-admin__status { margin: 28px auto; width: min(1120px, calc(100% - 32px)); }
+.vl-admin__bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 36px;
+}
+.vl-admin__tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--vl-fg) 7%, transparent);
+}
+.vl-admin__tabs button {
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--vl-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vl-admin__tabs button.is-on {
+  background: var(--vl-card);
+  color: var(--vl-fg);
+}
+.vl-admin__error {
+  margin: 0;
+  color: #b42318;
+  font-size: 13px;
+}
+.vl-admin__panes {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 12px;
+}
+.vl-admin__list,
+.vl-admin__detail,
+.vl-admin__codes {
+  min-height: 0;
+  border: 1px solid var(--vl-line);
+  border-radius: 16px;
+  background: var(--vl-card);
+}
+.vl-admin__list,
+.vl-admin__codes {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.vl-admin__detail {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 18px 20px 16px;
+}
+.vl-admin__detail h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.vl-admin__detail header p,
+.vl-admin__hint,
+.vl-admin__empty {
+  margin: 4px 0 0;
+  color: var(--vl-muted);
+  font-size: 13px;
+}
+.vl-admin__search,
+.vl-admin__code-form {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  border-bottom: 1px solid var(--vl-line);
+}
+.vl-admin__search input,
+.vl-admin__code-form input,
+.vl-admin__code-form select,
+.vl-admin__slots input {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--vl-line);
+  border-radius: 8px;
+  background: var(--vl-bg);
+  color: var(--vl-fg);
+  font-size: 14px;
+}
+.vl-admin__search input { flex: 1; min-width: 0; }
+.vl-admin__search button {
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--vl-btn);
+  color: var(--vl-btn-fg);
+  font-size: 13px;
+  cursor: pointer;
+}
+.vl-admin__list ul,
+.vl-admin__code-list,
+.vl-admin__detail {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--vl-fg) 35%, transparent) transparent;
+}
+.vl-admin__list ul::-webkit-scrollbar,
+.vl-admin__code-list::-webkit-scrollbar,
+.vl-admin__detail::-webkit-scrollbar {
+  display: block;
+  width: 10px;
+  height: 10px;
+}
+.vl-admin__list ul::-webkit-scrollbar-thumb,
+.vl-admin__code-list::-webkit-scrollbar-thumb,
+.vl-admin__detail::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--vl-fg) 35%, transparent);
+  border: 2px solid transparent;
+  border-radius: 99px;
+  background-clip: padding-box;
+}
+.vl-admin__list ul,
+.vl-admin__code-list {
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.vl-admin__list li button {
+  display: grid;
+  width: 100%;
+  gap: 1px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--vl-fg);
+  text-align: left;
+  cursor: pointer;
+}
+.vl-admin__list li button.is-on {
+  background: color-mix(in srgb, var(--vl-fg) 8%, transparent);
+}
+.vl-admin__list strong,
+.vl-admin__code-list strong { font-size: 14px; font-weight: 600; }
+.vl-admin__list span,
+.vl-admin__list em,
+.vl-admin__code-list span {
+  color: var(--vl-muted);
+  font-size: 12px;
+  font-style: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vl-admin__slot-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+.vl-admin__slots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--vl-line);
+  border-radius: 12px;
+}
+.vl-admin__slots strong { grid-column: 1 / -1; font-size: 14px; }
+.vl-admin__slots label { display: grid; gap: 4px; color: var(--vl-muted); font-size: 12px; }
+.vl-admin__slots span { grid-column: 1 / -1; color: var(--vl-muted); font-size: 12px; }
+.vl-admin__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+.vl-admin__btn,
+.vl-admin__code-form button,
+.vl-admin__code-list button {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--vl-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--vl-fg);
+  font-size: 13px;
+  cursor: pointer;
+}
+.vl-admin__btn.is-solid,
+.vl-admin__code-form button {
+  background: var(--vl-btn);
+  color: var(--vl-btn-fg);
+  border-color: var(--vl-btn);
+}
+.vl-admin__btn.is-on {
+  background: var(--vl-fg);
+  color: var(--vl-bg);
+  border-color: var(--vl-fg);
+}
+.vl-admin__btn.is-danger { color: #b42318; }
+.vl-admin__btn:disabled,
+.vl-admin__code-form button:disabled,
+.vl-admin__code-list button:disabled { opacity: 0.45; cursor: default; }
+.vl-admin__codes { flex: 1; }
+.vl-admin__codes .vl-admin__hint { padding: 8px 12px 0; }
+.vl-admin__code-form input:first-child { width: 150px; text-transform: uppercase; }
+.vl-admin__code-form input { width: 72px; }
+.vl-admin__code-list li {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 8px;
+  border-radius: 10px;
+}
+.vl-admin__code-list li + li { border-top: 1px solid var(--vl-line); }
+@media (max-width: 800px) {
+  .vl-admin { height: auto; min-height: 100dvh; overflow: visible; }
+  .vl-admin__panes { grid-template-columns: 1fr; }
+  .vl-admin__list { max-height: 220px; }
+  .vl-admin__slot-grid { grid-template-columns: 1fr; }
+  .vl-admin__code-list li { grid-template-columns: 1fr auto; }
+  .vl-admin__code-list span { grid-column: 1 / -1; }
 }

@@ -308,8 +308,8 @@ export default function GrantsModule() {
                 <p className="text-sm text-white/55">
                   {quota ? (
                     <>
-                      <span className="text-2xl font-semibold tracking-tight text-white">{quota.remaining}</span>
-                      <span> grant {quota.remaining === 1 ? 'slot' : 'slots'} left</span>
+                      <span className="text-2xl font-semibold tracking-tight text-white">{quota.unlimited ? 'Unlimited' : quota.remaining}</span>
+                      <span>{quota.unlimited ? ' grant matches' : ` grant ${quota.remaining === 1 ? 'slot' : 'slots'} left`}</span>
                     </>
                   ) : (
                     'Checking grant slots…'

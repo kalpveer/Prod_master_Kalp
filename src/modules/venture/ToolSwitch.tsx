@@ -5,12 +5,12 @@ const tools = [
   { id: 'grants' as const, href: () => grantsHref(), name: 'Grants', job: 'Find funding' },
 ];
 
-export default function ToolSwitch({ active }: { active: VentureTool }) {
+export default function ToolSwitch({ active, idle }: { active: VentureTool; idle?: boolean }) {
   return (
-    <nav className="vl-switch" aria-label="Choose a tool">
-      <span className={`vl-switch__pill${active === 'grants' ? ' is-right' : ''}`} aria-hidden />
+    <nav className={`vl-switch${idle ? ' is-idle' : ''}`} aria-label="Choose a tool">
+      <span className={`vl-switch__pill${active === 'grants' && !idle ? ' is-right' : ''}`} aria-hidden />
       {tools.map(tool => {
-        const on = active === tool.id;
+        const on = !idle && active === tool.id;
         return (
           <a
             key={tool.id}

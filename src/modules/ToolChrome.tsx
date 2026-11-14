@@ -6,15 +6,19 @@ import ToolSwitch from './venture/ToolSwitch';
 import SlotDialog from './venture/SlotDialog';
 import { openSlotDialog } from './venture/slots';
 import { useVentureTheme } from './venture/theme';
+import { useAuth } from '../auth/useAuth';
 
 interface Props {
   active: VentureTool;
   account?: string | null;
   onSignOut: () => void;
+  /** Admin stays on the same bar, without pretending a tool is open. */
+  admin?: boolean;
 }
 
-export default function ToolChrome({ active, account, onSignOut }: Props) {
+export default function ToolChrome({ active, account, onSignOut, admin }: Props) {
   const { theme, toggle } = useVentureTheme();
+  const { isAdmin } = useAuth();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -44,12 +48,14 @@ export default function ToolChrome({ active, account, onSignOut }: Props) {
           surface={theme === 'dark' ? 'dark' : 'light'}
           imgClassName="vl-chrome__logo"
         />
-        <ToolSwitch active={active} />
+        <ToolSwitch active={active} idle={admin} />
         <div className="vl-chrome__end">
-          <button type="button" className="vl-slot-cta" onClick={openSlotDialog}>
-            <Plus size={14} strokeWidth={2.4} aria-hidden />
-            <span>Add slots</span>
-          </button>
+          {!admin && (
+            <button type="button" className="vl-slot-cta" onClick={openSlotDialog}>
+              <Plus size={14} strokeWidth={2.4} aria-hidden />
+              <span>Add slots</span>
+            </button>
+          )}
           <div className="vl-chrome__account" ref={menuRef}>
             <button
               type="button"
@@ -64,6 +70,11 @@ export default function ToolChrome({ active, account, onSignOut }: Props) {
             </button>
             {open && (
               <div className="vl-account__menu" role="menu">
+                {isAdmin && (
+                  <a role="menuitem" href="/admin" onClick={() => setOpen(false)}>
+                    Admin
+                  </a>
+                )}
                 <button type="button" role="menuitem" onClick={() => { toggle(); setOpen(false); }}>
                   {theme === 'dark' ? <Sun size={15} aria-hidden /> : <Moon size={15} aria-hidden />}
                   {theme === 'dark' ? 'Light appearance' : 'Dark appearance'}
@@ -77,7 +88,7 @@ export default function ToolChrome({ active, account, onSignOut }: Props) {
           </div>
         </div>
       </div>
-      <SlotDialog module={active} />
+      {!admin && <SlotDialog module={active} />}
     </header>
   );
 }

@@ -26,6 +26,12 @@ export const modules: AppModule[] = [
     load: () => import('./idea/IdeaModule'),
   },
   {
+    path: '/admin',
+    title: 'Admin',
+    requiresAuth: true,
+    load: () => import('./admin/AdminModule'),
+  },
+  {
     path: '/grants',
     title: 'VentureLab',
     requiresAuth: true,

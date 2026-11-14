@@ -16,7 +16,20 @@ function quotaFrom(row: { used?: number; free_limit?: number; extra_slots?: numb
   return { used: (Number(row.used) || 0) + running, limit: free + extra };
 }
 
+async function accountFlags(admin: SupabaseClient, userId: string) {
+  const { data, error } = await admin.from('profiles').select('banned, god_mode').eq('id', userId).maybeSingle();
+  if (error || !data) return { banned: false, god: false };
+  return { banned: Boolean(data.banned), god: Boolean(data.god_mode) };
+}
+
 export async function readQuota(admin: SupabaseClient, userId: string, module: QuotaModule): Promise<Quota> {
+  const flags = await accountFlags(admin, userId);
+  const quota = await readQuotaRow(admin, userId, module);
+  if (flags.god) return { used: quota.used, limit: quota.used + 1_000_000 };
+  return quota;
+}
+
+async function readQuotaRow(admin: SupabaseClient, userId: string, module: QuotaModule): Promise<Quota> {
   const { data, error } = await admin
     .from('account_quotas')
     .select('used, free_limit, extra_slots')

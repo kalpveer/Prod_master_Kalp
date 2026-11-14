@@ -14,6 +14,7 @@ export interface AuthContextValue {
   session: Session | null;
   user: User | null;
   displayName: string | null;
+  isAdmin: boolean;
   passwordRecovery: boolean;
   signIn: (identifier: string, password: string) => Promise<string | null>;
   signUp: (input: SignUpInput) => Promise<string | null>;

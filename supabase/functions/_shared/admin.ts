@@ -9,6 +9,12 @@ export function getAdmin(): SupabaseClient {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
+export async function accountFlags(admin: SupabaseClient, userId: string) {
+  const { data, error } = await admin.from('profiles').select('banned, god_mode').eq('id', userId).maybeSingle();
+  if (error || !data) return { banned: false, god: false };
+  return { banned: Boolean(data.banned), god: Boolean(data.god_mode) };
+}
+
 export async function requireUser(req: Request): Promise<User | null> {
   const header = req.headers.get('Authorization') || '';
   const token = header.replace(/^Bearer\s+/i, '').trim();
@@ -26,6 +32,13 @@ function quotaFrom(row: { used?: number; free_limit?: number; extra_slots?: numb
 }
 
 export async function readQuota(admin: SupabaseClient, userId: string, module: 'idea' | 'grants') {
+  const flags = await accountFlags(admin, userId);
+  const quota = await readQuotaRow(admin, userId, module);
+  if (flags.god) return { used: quota.used, limit: quota.used + 1_000_000 };
+  return quota;
+}
+
+async function readQuotaRow(admin: SupabaseClient, userId: string, module: 'idea' | 'grants') {
   const { data, error } = await admin
     .from('account_quotas')
     .select('used, free_limit, extra_slots')

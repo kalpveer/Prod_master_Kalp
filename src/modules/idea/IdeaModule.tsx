@@ -276,27 +276,31 @@ function Allowance({ quota }: { quota: AccountQuota | null }) {
         ) : (
           <span className="inline-flex items-center gap-3">
             <span>
-              <span className="font-semibold">{remaining}</span>
-              <span className="text-white/45"> left</span>
+            <span className="font-semibold">{quota?.unlimited ? 'Unlimited' : remaining}</span>
+            {!quota?.unlimited && <span className="text-white/45"> left</span>}
             </span>
             <SlotPlus />
           </span>
         )}
       </p>
-      {used !== null && (
+      {used !== null && !quota?.unlimited && (
         <p className="mt-1 text-sm text-white/40">
           {used === 0 ? `None used yet · ${included}` : `${used} used · ${included}`}
         </p>
       )}
-      <div
-        className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/15"
-        aria-label={remaining === null ? 'Loading remaining validations' : `${remaining} left, ${spent} used of ${limit}`}
-      >
+      {quota?.unlimited ? (
+        <p className="mt-1 text-sm text-white/40">{used ?? 0} used · no slot cap on this account</p>
+      ) : (
         <div
-          className="h-full rounded-full bg-white"
-          style={{ width: `${limit ? Math.max(0, Math.min(100, ((limit - spent) / limit) * 100)) : 0}%` }}
-        />
-      </div>
+          className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/15"
+          aria-label={remaining === null ? 'Loading remaining validations' : `${remaining} left, ${spent} used of ${limit}`}
+        >
+          <div
+            className="h-full rounded-full bg-white"
+            style={{ width: `${limit ? Math.max(0, Math.min(100, ((limit - spent) / limit) * 100)) : 0}%` }}
+          />
+        </div>
+      )}
     </div>
   );
 }

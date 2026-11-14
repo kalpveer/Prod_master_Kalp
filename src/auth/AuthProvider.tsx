@@ -19,6 +19,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [passwordRecovery, setPasswordRecovery] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -39,6 +40,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       data.subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    const id = session?.user?.id;
+    if (!id || !isSupabaseConfigured) {
+      setIsAdmin(false);
+      return;
+    }
+    let alive = true;
+    void getSupabase()
+      .from('profiles')
+      .select('role, banned')
+      .eq('id', id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!alive) return;
+        if (data?.banned) {
+          setIsAdmin(false);
+          void getSupabase().auth.signOut();
+          return;
+        }
+        setIsAdmin(data?.role === 'admin');
+      });
+    return () => {
+      alive = false;
+    };
+  }, [session?.user?.id]);
 
   const signIn = useCallback(async (raw: string, password: string) => {
     const identifier = raw.trim();
@@ -155,6 +182,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       user,
       displayName: accountLabel(user),
+      isAdmin,
       passwordRecovery,
       signIn,
       signUp,
@@ -162,7 +190,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updatePassword,
       signOut,
     }),
-    [loading, session, user, passwordRecovery, signIn, signUp, requestPasswordReset, updatePassword, signOut],
+    [loading, session, user, isAdmin, passwordRecovery, signIn, signUp, requestPasswordReset, updatePassword, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
