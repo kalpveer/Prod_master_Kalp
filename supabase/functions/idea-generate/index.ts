@@ -3,7 +3,6 @@ import { ConfigError, getAdmin, isQuotaError, readQuota, requireUser } from '../
 import { completePickaxe, PickaxeError } from '../_shared/pickaxe.ts';
 
 const DAILY_LIMIT = Math.max(1, Number(Deno.env.get('IDEA_DAILY_LIMIT')) || 5);
-const FREE_LIMIT = 3;
 const STALE_MS = 7 * 60 * 1000;
 const PICKAXE_TIMEOUT_MS = 280_000;
 const BUCKET = 'pitch-decks';
@@ -76,7 +75,7 @@ Deno.serve(async (req) => {
 
     const quota = await readQuota(admin, user.id, 'idea');
     if (quota.used >= quota.limit) {
-      return json({ error: `You've used your ${quota.limit} free validations on this account.` }, 429);
+      return json({ error: 'You have used your 3 validations. Add slots to run another one.' }, 429);
     }
 
     const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
@@ -107,7 +106,7 @@ Deno.serve(async (req) => {
       .single();
     if (insertError || !row) {
       if (isQuotaError(insertError)) {
-        return json({ error: `You've used your ${FREE_LIMIT} free validations on this account.` }, 429);
+        return json({ error: 'You have used your validations on this account.' }, 429);
       }
       console.error('[idea-generate] insert failed', insertError?.message);
       return json({ error: 'Could not start your report. Please try again.' }, 500);

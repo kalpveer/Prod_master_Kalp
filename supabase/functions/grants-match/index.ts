@@ -1,5 +1,5 @@
 import { corsHeaders, json } from '../_shared/cors.ts';
-import { ConfigError, getAdmin, requireUser } from '../_shared/admin.ts';
+import { ConfigError, getAdmin, isQuotaError, readQuota, requireUser } from '../_shared/admin.ts';
 import { completePickaxe, PickaxeError } from '../_shared/pickaxe.ts';
 import { parseGrantResult } from '../_shared/grantMatch.ts';
 
@@ -86,6 +86,11 @@ Deno.serve(async (req) => {
       ].join('\n');
     }
 
+    const quota = await readQuota(admin, user.id, 'grants');
+    if (quota.used >= quota.limit) {
+      return json({ error: 'You have used your 3 grant matches. Add slots to run another one.' }, 429);
+    }
+
     const { data: catalog } = await admin
       .from('grant_schemes')
       .select('id,name,provider,summary,href,kind,india_only,states,sectors,applicants,stages')
@@ -130,6 +135,9 @@ Deno.serve(async (req) => {
       .select('id,created_at')
       .single();
     if (insertError || !run) {
+      if (isQuotaError(insertError)) {
+        return json({ error: 'You have used your grant matches on this account.' }, 429);
+      }
       console.error('[grants-match] insert', insertError?.message);
       return json({ error: 'Could not save this match. Please try again.' }, 500);
     }

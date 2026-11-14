@@ -336,11 +336,25 @@
 .vl-chrome__bar {
   width: min(1120px, calc(100% - 32px));
   margin: 0 auto;
-  min-height: 56px;
+  min-height: 60px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 12px;
+}
+.vl-chrome__logo {
+  display: block;
+  width: auto;
+  height: 30px;
+  max-width: min(168px, 42vw);
+  object-fit: contain;
+  object-position: left center;
+}
+@media (min-width: 768px) {
+  .vl-chrome__logo {
+    height: 34px;
+    max-width: 200px;
+  }
 }
 .vl-switch {
   position: relative;
@@ -348,19 +362,21 @@
   grid-template-columns: 1fr 1fr;
   align-items: stretch;
   min-width: 17.5rem;
-  padding: 3px;
-  border-radius: 12px;
+  padding: 4px;
+  border-radius: 9999px;
   background: color-mix(in srgb, var(--vl-fg) 7%, transparent);
 }
 .vl-switch__pill {
   position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc(50% - 3px);
-  border-radius: 9px;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 9999px;
   background: var(--vl-card);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--vl-fg) 6%, transparent);
+  box-shadow:
+    0 1px 2px color-mix(in srgb, #000 8%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--vl-fg) 5%, transparent);
   transition: transform 180ms ease;
   pointer-events: none;
 }
@@ -374,9 +390,9 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  min-height: 40px;
-  padding: 5px 16px;
-  border-radius: 9px;
+  min-height: 42px;
+  padding: 6px 18px;
+  border-radius: 9999px;
   color: var(--vl-muted);
   line-height: 1.15;
   text-align: center;
@@ -409,6 +425,332 @@
 .vl-chrome__end {
   position: relative;
   justify-self: end;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.vl-chrome__account {
+  position: relative;
+}
+.vl-slot-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vl-fg);
+  color: var(--vl-bg);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+}
+.vl-slot-cta:hover {
+  opacity: 0.9;
+}
+.vl-slot-plus {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vl-fg);
+  color: var(--vl-bg);
+  cursor: pointer;
+}
+.vl-slot-plus:hover {
+  opacity: 0.88;
+}
+.vl-pay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: color-mix(in srgb, #000 46%, transparent);
+}
+.vl-pay__panel {
+  width: min(520px, 100%);
+  max-height: min(760px, calc(100dvh - 40px));
+  overflow: auto;
+  padding: 22px;
+  border: 1px solid var(--vl-line);
+  border-radius: 28px;
+  background: var(--vl-card);
+  color: var(--vl-fg);
+  box-shadow: 0 24px 60px color-mix(in srgb, #000 28%, transparent);
+}
+.vl-pay__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.vl-pay__head h2 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+.vl-pay__sub {
+  margin: 8px 0 0;
+  color: var(--vl-muted);
+  font-size: 14px;
+}
+.vl-pay__close {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--vl-fg) 8%, transparent);
+  color: var(--vl-fg);
+  cursor: pointer;
+}
+.vl-pay__board {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 10px;
+  margin-top: 22px;
+}
+.vl-pay__feature {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 230px;
+  padding: 18px 18px 16px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--vl-fg);
+  color: var(--vl-bg);
+  text-align: left;
+  cursor: pointer;
+}
+.vl-pay__feature:hover {
+  opacity: 0.94;
+}
+.vl-pay__count {
+  font-size: 64px;
+  font-weight: 600;
+  letter-spacing: -0.06em;
+  line-height: 0.85;
+}
+.vl-pay__unit {
+  margin-top: 4px;
+  font-size: 14px;
+  opacity: 0.72;
+}
+.vl-pay__price {
+  margin-top: auto;
+  padding-top: 28px;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.vl-pay__each {
+  margin-top: 2px;
+  font-size: 13px;
+  opacity: 0.7;
+}
+.vl-pay__go {
+  margin-top: 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.vl-pay__rest {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.vl-pay__alt {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 110px;
+  padding: 14px 14px 12px;
+  border: 1px solid var(--vl-line);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--vl-fg);
+  text-align: left;
+  cursor: pointer;
+}
+.vl-pay__alt:hover {
+  border-color: color-mix(in srgb, var(--vl-fg) 40%, transparent);
+}
+.vl-pay__alt strong {
+  display: block;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.vl-pay__alt small {
+  display: block;
+  margin-top: 2px;
+  color: var(--vl-faint);
+  font-size: 12px;
+}
+.vl-pay__custom {
+  display: inline-flex;
+  margin-top: 16px;
+  color: var(--vl-muted);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.vl-pay__custom:hover {
+  color: var(--vl-fg);
+}
+.vl-pay__redeem {
+  margin-top: 18px;
+}
+.vl-pay__done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  margin-top: 28px;
+}
+.vl-pay__done p {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.vl-pay__amount {
+  margin: 8px 0 4px;
+  font-size: 48px;
+  font-weight: 600;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+.vl-pay__redeem-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.vl-pay__redeem-row input,
+.vl-pay__field input {
+  width: 100%;
+  height: 46px;
+  padding: 0 16px;
+  border: 1px solid var(--vl-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--vl-fg) 4%, transparent);
+  color: var(--vl-fg);
+  font-size: 14px;
+  outline: none;
+}
+.vl-pay__redeem-row input:focus,
+.vl-pay__field input:focus {
+  border-color: color-mix(in srgb, var(--vl-fg) 55%, transparent);
+}
+.vl-pay__redeem-row button,
+.vl-pay__submit {
+  height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vl-fg);
+  color: var(--vl-bg);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.vl-pay__redeem-row button:disabled,
+.vl-pay__submit:disabled,
+.vl-pay__feature:disabled,
+.vl-pay__alt:disabled,
+.vl-pay__back:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+@media (max-width: 640px) {
+  .vl-pay__board { grid-template-columns: 1fr; }
+  .vl-pay__feature { min-height: 180px; }
+  .vl-pay__rest { flex-direction: row; }
+  .vl-pay__alt { min-height: 108px; }
+  .vl-pay__head h2 { font-size: 28px; }
+}
+.vl-pay__form {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+.vl-pay__summary {
+  margin: 0;
+  color: var(--vl-muted);
+  font-size: 14px;
+}
+.vl-pay__methods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--vl-fg) 7%, transparent);
+}
+.vl-pay__methods button {
+  height: 36px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--vl-muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vl-pay__methods button.is-on {
+  background: var(--vl-fg);
+  color: var(--vl-bg);
+}
+.vl-pay__field {
+  display: grid;
+  gap: 6px;
+}
+.vl-pay__field span {
+  font-size: 11px;
+  color: var(--vl-faint);
+}
+.vl-pay__split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.vl-pay__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+}
+.vl-pay__back {
+  height: 46px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--vl-muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+.vl-pay__note,
+.vl-pay__error {
+  margin: 14px 0 0;
+  font-size: 14px;
+}
+.vl-pay__error {
+  color: #e06a6a;
 }
 .vl-account {
   display: flex;
@@ -478,6 +820,8 @@
   .vl-switch { min-width: 0; width: min(220px, 54vw); }
   .vl-switch__item { min-height: 36px; padding: 6px 10px; }
   .vl-switch__job { display: none; }
+  .vl-slot-cta span { display: none; }
+  .vl-slot-cta { width: 36px; padding: 0; justify-content: center; }
   .vl-account { max-width: 44px; padding-right: 4px; }
   .vl-account__who,
   .vl-account svg { display: none; }

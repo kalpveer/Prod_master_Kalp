@@ -3,3 +3,9 @@ verify_jwt = true
 
 [functions.grants-match]
 verify_jwt = true
+
+[functions.slot-checkout]
+verify_jwt = true
+
+[functions.slot-fulfill]
+verify_jwt = true

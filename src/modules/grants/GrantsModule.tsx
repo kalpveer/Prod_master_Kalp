@@ -6,6 +6,8 @@ import { useAuth } from '../../auth/useAuth';
 import ToolChrome from '../ToolChrome';
 import ProducticaFooter from '../venture/ProducticaFooter';
 import { markWorkspaceOpen } from '../venture/landingGate';
+import { SlotPlus } from '../venture/SlotDialog';
+import { openSlotDialog, readAccountQuota, SLOTS_CHANGED, type AccountQuota } from '../venture/slots';
 import { writeWorkspace } from '../workspace';
 import { ideaApi } from '../idea/ideaApi';
 import type { IdeaReportSummary } from '../idea/types';
@@ -45,11 +47,29 @@ export default function GrantsModule() {
   const [formError, setFormError] = useState('');
   const [touched, setTouched] = useState(false);
   const [showForm, setShowForm] = useState(true);
+  const [quota, setQuota] = useState<AccountQuota | null>(null);
   /** True when the visitor chose to answer the venture questions on this page. */
   const [ownIdea, setOwnIdea] = useState(false);
   useEffect(() => {
     markWorkspaceOpen();
   }, []);
+
+  useEffect(() => {
+    let alive = true;
+    const load = () => {
+      void readAccountQuota('grants').then(row => {
+        if (alive) setQuota(row);
+      }).catch(() => {
+        if (alive) setQuota(null);
+      });
+    };
+    load();
+    window.addEventListener(SLOTS_CHANGED, load);
+    return () => {
+      alive = false;
+      window.removeEventListener(SLOTS_CHANGED, load);
+    };
+  }, [runs?.length]);
 
   useEffect(() => {
     document.title = 'Grants · VentureLab';
@@ -188,6 +208,11 @@ export default function GrantsModule() {
   const run = async () => {
     setTouched(true);
     if (!ready || busy) return;
+    if (quota && quota.remaining <= 0) {
+      setFormError('You have used your grant matches. Add slots to run another one.');
+      openSlotDialog();
+      return;
+    }
     setBusy(true);
     setWaitStartedAt(Date.now());
     setFormError('');
@@ -279,6 +304,19 @@ export default function GrantsModule() {
           />
           <aside className="flex h-full min-h-[280px] max-h-[520px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
             <div className="px-5 pt-5">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <p className="text-sm text-white/55">
+                  {quota ? (
+                    <>
+                      <span className="text-2xl font-semibold tracking-tight text-white">{quota.remaining}</span>
+                      <span> grant {quota.remaining === 1 ? 'slot' : 'slots'} left</span>
+                    </>
+                  ) : (
+                    'Checking grant slots…'
+                  )}
+                </p>
+                <SlotPlus />
+              </div>
               <ContextCard source={source} input={input} validateHref={validateHref} asking={askingVenture} hasIdeas={Boolean(ideas?.length)} />
             </div>
             <div className="mx-5 mt-4 border-t border-white/10" />
@@ -485,8 +523,8 @@ export default function GrantsModule() {
                   </Field>
 
                   <div className="grid gap-3">
-                    <button type="button" onClick={() => void run()} disabled={busy} className="inline-flex items-center gap-2 bg-white text-black text-sm font-semibold rounded-full px-8 py-3.5 hover:bg-white/90 active:scale-[0.97] transition-all disabled:opacity-40 disabled:pointer-events-none shadow-[0_0_20px_rgba(255,255,255,0.2)]">
-                      {busy ? 'Matching grants… this can take a minute' : hasResults ? 'Run match again' : 'Show matching grants'} {!busy && <ArrowRight size={16} />}
+                    <button type="button" onClick={() => void run()} disabled={busy || quota?.remaining === 0} className="inline-flex items-center gap-2 bg-white text-black text-sm font-semibold rounded-full px-8 py-3.5 hover:bg-white/90 active:scale-[0.97] transition-all disabled:opacity-40 disabled:pointer-events-none shadow-[0_0_20px_rgba(255,255,255,0.2)]">
+                      {busy ? 'Matching grants… this can take a minute' : quota?.remaining === 0 ? 'Grant matches used' : hasResults ? 'Run match again' : 'Show matching grants'} {!busy && quota?.remaining !== 0 && <ArrowRight size={16} />}
                     </button>
                     {formError && <p role="alert" className="text-sm text-red-500">{formError}</p>}
                   </div>
@@ -519,7 +557,7 @@ function ContextCard({ source, input, validateHref, asking, hasIdeas }: { source
     return (
       <div>
         <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-white/30">Your ideas</p>
-        <p className="mt-2 text-sm text-white/55 leading-relaxed">Pick a validation to skip the venture questions, or start a new idea here. Both tools share the same ideas, up to 3 on this account.</p>
+        <p className="mt-2 text-sm text-white/55 leading-relaxed">Pick a saved validation or start a new idea here. Either match uses one of your 3 grant slots. It does not use a validation slot.</p>
       </div>
     );
   }

@@ -1,5 +1,6 @@
 import { invokeFunction } from '../../lib/invokeFunction';
 import { getSupabase } from '../../lib/supabase';
+import { readAccountQuota } from '../venture/slots';
 import { DECK_MAX_BYTES, type IdeaAnswers, type IdeaReport, type IdeaReportSummary } from './types';
 
 const BUCKET = 'pitch-decks';
@@ -89,14 +90,8 @@ export const ideaApi = {
     return row ?? null;
   },
 
-  async quota(): Promise<{ used: number; limit: number }> {
-    const fromTable = await getSupabase()
-      .from('account_quotas')
-      .select('used, free_limit')
-      .eq('module', 'idea')
-      .maybeSingle();
-    if (fromTable.error || !fromTable.data) throw new Error(fromTable.error?.message || 'Could not check your free validations.');
-    return { used: Number(fromTable.data.used) || 0, limit: Number(fromTable.data.free_limit) || 3 };
+  async quota() {
+    return readAccountQuota('idea');
   },
 
   /** Starts a report. Resolves as soon as Supabase has accepted it; Pickaxe continues in the background. */

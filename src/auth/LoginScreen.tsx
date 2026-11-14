@@ -240,7 +240,7 @@ export default function LoginScreen({ title, active = 'idea' }: { title: string;
         <div className="vl-chrome__bar">
           <VentureLabLogo
             surface={theme === 'dark' ? 'dark' : 'light'}
-            imgClassName="h-[20px] w-auto object-contain md:h-[22px]"
+            imgClassName="vl-chrome__logo"
           />
           <ToolSwitch active={active} />
           <div className="vl-chrome__end">

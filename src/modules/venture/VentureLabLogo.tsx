@@ -31,8 +31,8 @@ export default function VentureLabLogo({
       src={ventureLabLogoSrc(surface)}
       alt="VentureLab"
       className={imgClassName}
-      width={120}
-      height={28}
+      width={160}
+      height={36}
       decoding="async"
     />
   );

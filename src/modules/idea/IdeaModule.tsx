@@ -7,6 +7,8 @@ import ProducticaFooter from '../venture/ProducticaFooter';
 import { markWorkspaceOpen } from '../venture/landingGate';
 import { readWorkspace, writeWorkspace } from '../workspace';
 import { grantsApi } from '../grants/grantsApi';
+import { SlotPlus } from '../venture/SlotDialog';
+import { openSlotDialog, SLOTS_CHANGED, type AccountQuota } from '../venture/slots';
 import IdeaForm, { type FormBusy } from './IdeaForm';
 import ReportView from './ReportView';
 import { ideaApi } from './ideaApi';
@@ -27,7 +29,7 @@ const isStale = (r: IdeaReportSummary) => r.status === 'running' && Date.now() -
 export default function IdeaModule() {
   const { user, displayName, signOut } = useAuth();
   const [reports, setReports] = useState<IdeaReportSummary[] | null>(null);
-  const [usedFree, setUsedFree] = useState<number | null>(null);
+  const [accountQuota, setAccountQuota] = useState<AccountQuota | null>(null);
   const [listError, setListError] = useState('');
   const [openId, setOpenId] = useState<string | null>(reportFromUrl);
   const [busy, setBusy] = useState<FormBusy>(null);
@@ -89,7 +91,7 @@ export default function IdeaModule() {
         ideaApi.quota().catch(() => null),
       ]);
       setReports(list);
-      if (quota) setUsedFree(quota.used);
+      if (quota) setAccountQuota(quota);
       setListError('');
       const grantRuns = await grantsApi.list().catch(() => []);
       const map: Record<string, string> = {};
@@ -104,13 +106,16 @@ export default function IdeaModule() {
 
   // reload the list whenever we are back on it, and keep it fresh while something is generating
   const running = reports?.some(r => r.status === 'running' && !isStale(r)) ?? false;
-  const finished = usedFree ?? (reports ? reports.filter(r => r.status === 'done').length : null);
-  const used = finished === null ? null : finished + (running ? 1 : 0);
-  const remaining = used === null ? null : Math.max(0, FREE_IDEA_LIMIT - used);
+  const remaining = accountQuota?.remaining ?? null;
   useEffect(() => {
     if (openId) return;
     void refresh();
   }, [openId, refresh]);
+  useEffect(() => {
+    const onSlots = () => void refresh();
+    window.addEventListener(SLOTS_CHANGED, onSlots);
+    return () => window.removeEventListener(SLOTS_CHANGED, onSlots);
+  }, [refresh]);
   useEffect(() => {
     if (openId || !running) return;
     const t = setInterval(() => void refresh(), 5000);
@@ -188,13 +193,14 @@ export default function IdeaModule() {
             compact
             title="Validate"
             description="Name the startup. Get a scored report. Then match grants on the same venture."
-            ctaLabel={remaining === 0 ? 'Your reports' : 'New validation'}
-            ctaHref={remaining === 0 ? '#history' : '#validate'}
+            ctaLabel={remaining === 0 ? 'Add slots' : 'New validation'}
+            ctaHref={remaining === 0 ? '#slots' : '#validate'}
+            onCta={remaining === 0 ? openSlotDialog : undefined}
             secondary={{ label: 'Open Grants', href: '/grants#match', onClick: markWorkspaceOpen }}
           />
           <aside id="history" className="flex h-full min-h-[280px] max-h-[520px] flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] scroll-mt-8">
             <div className="px-5 pt-5">
-              <Allowance used={used} />
+              <Allowance quota={accountQuota} />
             </div>
             <div className="mx-5 mt-4 border-t border-white/10" />
             <div className="px-5 pt-4">
@@ -230,17 +236,17 @@ export default function IdeaModule() {
           <div className="mb-6 text-center">
             <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-white/30 mb-3">New validation</p>
             <h2 className="text-xl font-semibold tracking-tight">
-              {remaining === 0 ? 'Free validations used' : 'New validation'}
+              {remaining === 0 ? 'Validations used' : 'New validation'}
             </h2>
           </div>
           {remaining === 0 ? (
             <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6 md:p-8 text-center">
               <p className="text-sm text-white/55 leading-relaxed">
-                All {FREE_IDEA_LIMIT} free reports are saved. Open one to read it, or send it to Grants.
+                All 3 included validations are used. Add slots below, or open a saved report.
               </p>
-              <a href="#history" className="inline-flex items-center gap-2 mt-8 text-sm font-semibold text-white hover:text-white/70 transition-colors">
-                Open your history <ArrowRight size={16} />
-              </a>
+              <button type="button" onClick={openSlotDialog} className="inline-flex items-center gap-2 mt-8 text-sm font-semibold text-white hover:text-white/70 transition-colors">
+                Add slots <ArrowRight size={16} />
+              </button>
             </div>
           ) : (
             <IdeaForm key={formKey} initial={prefill} busy={busy} error={formError} blocked={blocked} onSubmit={submit} />
@@ -252,44 +258,44 @@ export default function IdeaModule() {
   );
 }
 
-function Allowance({ used }: { used: number | null }) {
-  const spent = used === null ? 0 : Math.min(used, FREE_IDEA_LIMIT);
-  const remaining = used === null ? null : Math.max(0, FREE_IDEA_LIMIT - used);
+function Allowance({ quota }: { quota: AccountQuota | null }) {
+  const used = quota?.used ?? null;
+  const limit = quota?.limit ?? FREE_IDEA_LIMIT;
+  const spent = used === null ? 0 : Math.min(used, limit);
+  const remaining = quota?.remaining ?? null;
+  const included = quota
+    ? `${quota.free} included${quota.extra ? ` + ${quota.extra} added` : ''}`
+    : `${FREE_IDEA_LIMIT} included`;
 
   return (
     <div>
-      <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-white/30">Free validations</p>
+      <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-white/30">Validations</p>
       <p className="mt-2 text-3xl font-light tracking-tight">
         {remaining === null ? (
           <span className="text-white/35 text-xl">Checking your account…</span>
         ) : (
-          <>
-            <span className="font-semibold">{remaining}</span>
-            <span className="text-white/45"> left</span>
-          </>
+          <span className="inline-flex items-center gap-3">
+            <span>
+              <span className="font-semibold">{remaining}</span>
+              <span className="text-white/45"> left</span>
+            </span>
+            <SlotPlus />
+          </span>
         )}
       </p>
       {used !== null && (
         <p className="mt-1 text-sm text-white/40">
-          {used === 0
-            ? `None used yet · ${FREE_IDEA_LIMIT} free on this account`
-            : `${used} used · ${FREE_IDEA_LIMIT} free on this account`}
+          {used === 0 ? `None used yet · ${included}` : `${used} used · ${included}`}
         </p>
       )}
       <div
-        className="mt-4 flex items-center gap-2"
-        aria-label={remaining === null ? 'Loading remaining validations' : `${remaining} left, ${spent} used of ${FREE_IDEA_LIMIT}`}
+        className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/15"
+        aria-label={remaining === null ? 'Loading remaining validations' : `${remaining} left, ${spent} used of ${limit}`}
       >
-        {Array.from({ length: FREE_IDEA_LIMIT }, (_, i) => {
-          const taken = i < spent;
-          return (
-            <span
-              key={i}
-              className={`block h-1.5 flex-1 rounded-full ${taken ? 'bg-white/20' : 'bg-white'}`}
-              title={taken ? 'Used' : 'Available'}
-            />
-          );
-        })}
+        <div
+          className="h-full rounded-full bg-white"
+          style={{ width: `${limit ? Math.max(0, Math.min(100, ((limit - spent) / limit) * 100)) : 0}%` }}
+        />
       </div>
     </div>
   );

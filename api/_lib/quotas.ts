@@ -8,27 +8,39 @@ export interface Quota {
   limit: number;
 }
 
+const INCLUDED_SLOTS = 3;
+
+function quotaFrom(row: { used?: number; free_limit?: number; extra_slots?: number }, running = 0): Quota {
+  const free = Number(row.free_limit) || INCLUDED_SLOTS;
+  const extra = Number(row.extra_slots) || 0;
+  return { used: (Number(row.used) || 0) + running, limit: free + extra };
+}
+
 export async function readQuota(admin: SupabaseClient, userId: string, module: QuotaModule): Promise<Quota> {
   const { data, error } = await admin
     .from('account_quotas')
-    .select('used, free_limit')
+    .select('used, free_limit, extra_slots')
     .eq('user_id', userId)
     .eq('module', module)
     .maybeSingle();
 
-  if (!error && data) return { used: Number(data.used) || 0, limit: Number(data.free_limit) || 3 };
+  if (!error && data) {
+    const running = module === 'idea' ? await runningIdeas(admin, userId) : 0;
+    return quotaFrom(data, running);
+  }
 
   if (!error && !data) {
     const { error: seedError } = await admin.rpc('ensure_account_quotas', { p_user_id: userId });
     if (!seedError) {
       const again = await admin
         .from('account_quotas')
-        .select('used, free_limit')
+        .select('used, free_limit, extra_slots')
         .eq('user_id', userId)
         .eq('module', module)
         .maybeSingle();
       if (!again.error && again.data) {
-        return { used: Number(again.data.used) || 0, limit: Number(again.data.free_limit) || 3 };
+        const running = module === 'idea' ? await runningIdeas(admin, userId) : 0;
+        return quotaFrom(again.data, running);
       }
     }
   }
@@ -41,10 +53,19 @@ export async function readQuota(admin: SupabaseClient, userId: string, module: Q
     return { used: Math.max(Number.isFinite(stored) ? stored : 0, count ?? 0), limit: 3 };
   }
 
-  return { used: 0, limit: 25 };
+  return { used: 0, limit: INCLUDED_SLOTS };
+}
+
+async function runningIdeas(admin: SupabaseClient, userId: string) {
+  const { count } = await admin
+    .from('idea_reports')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .eq('status', 'running');
+  return count ?? 0;
 }
 
 export function isQuotaError(error: { message?: string; code?: string } | null | undefined): boolean {
   const text = `${error?.code || ''} ${error?.message || ''}`;
-  return text.includes('IDEA_QUOTA_EXCEEDED') || text.includes('P0001');
+  return text.includes('IDEA_QUOTA_EXCEEDED') || text.includes('GRANT_QUOTA_EXCEEDED');
 }

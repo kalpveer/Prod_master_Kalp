@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LogOut, Moon, Sun } from 'lucide-react';
+import { ChevronDown, LogOut, Moon, Plus, Sun } from 'lucide-react';
 import type { VentureTool } from './venture/landingGate';
 import VentureLabLogo from './venture/VentureLabLogo';
 import ToolSwitch from './venture/ToolSwitch';
+import SlotDialog from './venture/SlotDialog';
+import { openSlotDialog } from './venture/slots';
 import { useVentureTheme } from './venture/theme';
 
 interface Props {
@@ -40,35 +42,42 @@ export default function ToolChrome({ active, account, onSignOut }: Props) {
       <div className="vl-chrome__bar">
         <VentureLabLogo
           surface={theme === 'dark' ? 'dark' : 'light'}
-          imgClassName="h-[20px] w-auto object-contain md:h-[22px]"
+          imgClassName="vl-chrome__logo"
         />
         <ToolSwitch active={active} />
-        <div className="vl-chrome__end" ref={menuRef}>
-          <button
-            type="button"
-            className="vl-account"
-            aria-expanded={open}
-            aria-haspopup="menu"
-            onClick={() => setOpen(v => !v)}
-          >
-            <span className="vl-account__mark" aria-hidden>{initial}</span>
-            <span className="vl-account__who">{who}</span>
-            <ChevronDown size={14} aria-hidden />
+        <div className="vl-chrome__end">
+          <button type="button" className="vl-slot-cta" onClick={openSlotDialog}>
+            <Plus size={14} strokeWidth={2.4} aria-hidden />
+            <span>Add slots</span>
           </button>
-          {open && (
-            <div className="vl-account__menu" role="menu">
-              <button type="button" role="menuitem" onClick={() => { toggle(); setOpen(false); }}>
-                {theme === 'dark' ? <Sun size={15} aria-hidden /> : <Moon size={15} aria-hidden />}
-                {theme === 'dark' ? 'Light appearance' : 'Dark appearance'}
-              </button>
-              <button type="button" role="menuitem" onClick={() => { setOpen(false); onSignOut(); }}>
-                <LogOut size={15} aria-hidden />
-                Sign out
-              </button>
-            </div>
-          )}
+          <div className="vl-chrome__account" ref={menuRef}>
+            <button
+              type="button"
+              className="vl-account"
+              aria-expanded={open}
+              aria-haspopup="menu"
+              onClick={() => setOpen(v => !v)}
+            >
+              <span className="vl-account__mark" aria-hidden>{initial}</span>
+              <span className="vl-account__who">{who}</span>
+              <ChevronDown size={14} aria-hidden />
+            </button>
+            {open && (
+              <div className="vl-account__menu" role="menu">
+                <button type="button" role="menuitem" onClick={() => { toggle(); setOpen(false); }}>
+                  {theme === 'dark' ? <Sun size={15} aria-hidden /> : <Moon size={15} aria-hidden />}
+                  {theme === 'dark' ? 'Light appearance' : 'Dark appearance'}
+                </button>
+                <button type="button" role="menuitem" onClick={() => { setOpen(false); onSignOut(); }}>
+                  <LogOut size={15} aria-hidden />
+                  Sign out
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
+      <SlotDialog module={active} />
     </header>
   );
 }
