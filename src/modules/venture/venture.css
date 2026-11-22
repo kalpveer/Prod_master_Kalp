@@ -1179,3 +1179,19 @@
   .vl-admin__code-list li { grid-template-columns: 1fr auto; }
   .vl-admin__code-list span { grid-column: 1 / -1; }
 }
+
+.vl textarea.vl-area {
+  display: block;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--vl-fg) 40%, transparent) transparent;
+}
+.vl textarea.vl-area::-webkit-scrollbar {
+  display: block;
+  width: 8px;
+}
+.vl textarea.vl-area::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--vl-fg) 40%, transparent);
+  border-radius: 99px;
+}

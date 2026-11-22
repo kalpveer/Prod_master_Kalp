@@ -33,7 +33,9 @@ function Field({ n, label, hint, optional, children }: { n: string; label: strin
 }
 
 const underline =
-  'w-full bg-transparent border-0 border-b border-white/25 focus:border-white/80 outline-none resize-none text-lg md:text-xl font-light leading-relaxed placeholder:text-white/20 py-2 transition-colors disabled:opacity-50';
+  'w-full bg-transparent border-0 border-b border-white/25 focus:border-white/80 outline-none text-lg md:text-xl font-light leading-relaxed placeholder:text-white/20 py-2 transition-colors disabled:opacity-50';
+
+const area = `${underline} vl-area resize-none`;
 
 // Startup name, the four validation questions, and the optional pitch deck live in one window.
 export default function IdeaForm({ initial, busy, error, blocked, onSubmit }: Props) {
@@ -86,15 +88,15 @@ export default function IdeaForm({ initial, busy, error, blocked, onSubmit }: Pr
       <Field n="02" label="The idea" hint="What it is, and the problem it solves.">
         <textarea
           value={a.idea} onChange={e => set('idea')(e.target.value)} disabled={disabled} rows={4} maxLength={4000}
-          placeholder="e.g. An app that tells freelancers how much they can safely withdraw each week…" className={underline}
+          placeholder="e.g. An app that tells freelancers how much they can safely withdraw each week…" className={area} data-lenis-prevent
         />
         {showErr('idea')}
       </Field>
 
       <Field n="03" label="Who is it for?" hint="Who they are, and where they are.">
         <textarea
-          value={a.audience} onChange={e => set('audience')(e.target.value)} disabled={disabled} rows={2} maxLength={1500}
-          placeholder="e.g. Solo freelancers and creators in the US and UK with irregular income" className={underline}
+          value={a.audience} onChange={e => set('audience')(e.target.value)} disabled={disabled} rows={3} maxLength={1500}
+          placeholder="e.g. Solo freelancers and creators in the US and UK with irregular income" className={area} data-lenis-prevent
         />
         {showErr('audience')}
       </Field>
@@ -102,7 +104,7 @@ export default function IdeaForm({ initial, busy, error, blocked, onSubmit }: Pr
       <Field n="04" label="What is different?" hint="Why someone would pick this.">
         <textarea
           value={a.different} onChange={e => set('different')(e.target.value)} disabled={disabled} rows={3} maxLength={3000}
-          placeholder="e.g. One safe-to-withdraw number tied to real income, with automatic tax set-asides" className={underline}
+          placeholder="e.g. One safe-to-withdraw number tied to real income, with automatic tax set-asides" className={area} data-lenis-prevent
         />
         {showErr('different')}
       </Field>

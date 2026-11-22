@@ -69,6 +69,9 @@ export default function Navbar({ showBackButton, backHref = "/#ecosystem", onBac
     };
   }, [isMobileMenuOpen]);
 
+  const [productsOpen, setProductsOpen] = useState(false);
+  const productsTimer = useRef<number | null>(null);
+
   const navLinks = [
     { name: 'About', href: '/about' },
     { name: 'Events', href: '/events' },
@@ -76,6 +79,22 @@ export default function Navbar({ showBackButton, backHref = "/#ecosystem", onBac
     { name: 'Pricing', href: '/pricing' },
     { name: 'Contact', href: '/#contact' },
   ];
+
+  const products = [
+    { name: 'Validation', href: '/idea', external: false },
+    { name: 'Grants tool', href: '/grants', external: false },
+    { name: 'Agents', href: 'https://agents.productica.in/', external: true },
+    { name: 'Productica One', href: 'https://app.productica.in', external: true },
+  ];
+
+  const showProducts = () => {
+    if (productsTimer.current) window.clearTimeout(productsTimer.current);
+    setProductsOpen(true);
+  };
+
+  const hideProducts = () => {
+    productsTimer.current = window.setTimeout(() => setProductsOpen(false), 140);
+  };
 
   return (
     <>
@@ -128,6 +147,37 @@ export default function Navbar({ showBackButton, backHref = "/#ecosystem", onBac
 
           {/* Desktop Links */}
           <div className="hidden md:flex items-center gap-8 text-[15px] font-medium text-white/50">
+            <div className="relative" onMouseEnter={showProducts} onMouseLeave={hideProducts}>
+              <button
+                type="button"
+                className="hover:text-white transition-colors"
+                aria-expanded={productsOpen}
+                aria-haspopup="menu"
+                onFocus={showProducts}
+                onBlur={hideProducts}
+              >
+                Products
+              </button>
+              <div
+                role="menu"
+                className={`absolute left-1/2 top-full z-[110] w-52 -translate-x-1/2 pt-3 ${productsOpen ? 'block' : 'hidden'}`}
+              >
+                <div className="rounded-2xl border border-white/10 bg-zinc-950/95 p-1.5 shadow-2xl backdrop-blur-xl">
+                  {products.map((product) => (
+                    <a
+                      key={product.name}
+                      role="menuitem"
+                      href={product.href}
+                      {...(product.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                      className="block rounded-xl px-3 py-2.5 text-sm text-white/70 hover:bg-white/10 hover:text-white"
+                      onClick={() => setProductsOpen(false)}
+                    >
+                      {product.name}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </div>
             {navLinks.map((link) => (
               <a 
                 key={link.name}
@@ -177,6 +227,22 @@ export default function Navbar({ showBackButton, backHref = "/#ecosystem", onBac
             className="fixed inset-0 z-[90] bg-black/95 backdrop-blur-2xl flex flex-col items-center justify-center p-6"
           >
             <div className="flex flex-col items-center gap-8 text-center w-full max-w-sm">
+              <div className="w-full border-b border-white/10 pb-6">
+                <p className="mb-3 text-xs font-medium uppercase tracking-[0.18em] text-white/35">Products</p>
+                <div className="flex flex-col gap-3">
+                  {products.map((product) => (
+                    <a
+                      key={product.name}
+                      href={product.href}
+                      {...(product.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="text-xl font-light text-white/80 hover:text-white"
+                    >
+                      {product.name}
+                    </a>
+                  ))}
+                </div>
+              </div>
               {navLinks.map((link, i) => (
                 <motion.a
                   key={link.name}

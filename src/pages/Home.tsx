@@ -21,6 +21,7 @@ import Modules from '../components/Modules';
 import Contact from '../components/Contact';
 import Footer from '../components/Footer';
 import EcosystemDifference from '../components/EcosystemDifference';
+import ProductAnnouncement from '../components/ProductAnnouncement';
 
 export default function Home() {
   const [loading, setLoading] = useState(() => !sessionStorage.getItem('preloaderDone'));
@@ -38,6 +39,7 @@ export default function Home() {
           sessionStorage.setItem('preloaderDone', 'true');
         }} />}
         {!loading && <Navbar />}
+        {!loading && <ProductAnnouncement />}
         <TableOfContents />
 
         <NoiseOverlay />

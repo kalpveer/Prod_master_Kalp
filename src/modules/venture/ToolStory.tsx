@@ -137,31 +137,32 @@ export default function ToolStory({ kind, onCta }: { kind: LandingKind; onCta: (
 
   return (
     <div className="vl-ls" id="story" data-kind={kind} ref={rootRef}>
-      <div className="ls-strip" aria-label="Questions this tool helps you explore">
-        <div className="ls-wrap">
-          {story.questions.flatMap((question, i) => [
-            i > 0 ? <span key={`spark-${question}`} aria-hidden>{icons.spark}</span> : null,
-            <span key={question}>{question}</span>,
-          ])}
+      <section className="ls-hero" id="report">
+        <div className="ls-intro ls-wrap">
+          <div data-in="copy">
+            <p className="ls-eyebrow">{story.introEyebrow}</p>
+            <h2>
+              {story.introTitle[0]}
+              <br />
+              <span className="ls-muted">{story.introTitle[1]}</span>
+            </h2>
+            <p className="ls-lead" style={{ marginTop: 28 }}>{story.introLead}</p>
+            <p className="ls-intro-body">{story.introBody}</p>
+            <div className="ls-intro-note">
+              <span className="ls-mark" aria-hidden>↗</span>
+              <p>{story.introNote}</p>
+            </div>
+          </div>
+          {kind === 'idea' ? <ReportStage href={sample} /> : <GrantStage />}
         </div>
-      </div>
-
-      <section className="ls-intro ls-wrap" id="report">
-        <div data-in="copy">
-          <p className="ls-eyebrow">{story.introEyebrow}</p>
-          <h2>
-            {story.introTitle[0]}
-            <br />
-            <span className="ls-muted">{story.introTitle[1]}</span>
-          </h2>
-          <p className="ls-lead" style={{ marginTop: 28 }}>{story.introLead}</p>
-          <p className="ls-intro-body">{story.introBody}</p>
-          <div className="ls-intro-note">
-            <span className="ls-mark" aria-hidden>↗</span>
-            <p>{story.introNote}</p>
+        <div className="ls-strip" aria-label="Questions this tool helps you explore">
+          <div className="ls-wrap">
+            {story.questions.flatMap((question, i) => [
+              i > 0 ? <span key={`mark-${question}`} className="ls-strip-mark" aria-hidden /> : null,
+              <span key={question}>{question}</span>,
+            ])}
           </div>
         </div>
-        {kind === 'idea' ? <ReportStage href={sample} /> : <GrantStage />}
       </section>
 
       <section className="ls-audience ls-section" id="audience">

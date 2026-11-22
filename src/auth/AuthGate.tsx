@@ -6,11 +6,11 @@ import { landingCopy } from '../modules/venture/landingCopy';
 import { markWorkspaceOpen, shouldSkipLanding, type VentureTool } from '../modules/venture/landingGate';
 import { VentureTheme } from '../modules/venture/theme';
 
-// Public landing first, then sign-in, then the tool.
+// Landing stays up for signed-in people too. Entering the tool, or a direct report link, leaves it.
 export default function AuthGate({ title, landing, children }: { title: string; landing?: VentureTool; children: ReactNode }) {
   const { configured, loading, session, passwordRecovery } = useAuth();
   const [askedToEnter, setAskedToEnter] = useState(() => !landing || shouldSkipLanding(landing));
-  const showLanding = Boolean(landing) && !askedToEnter && !session && !passwordRecovery;
+  const showLanding = Boolean(landing) && !askedToEnter && !passwordRecovery;
 
   const enter = () => {
     markWorkspaceOpen();
@@ -20,10 +20,6 @@ export default function AuthGate({ title, landing, children }: { title: string; 
   const screen = showLanding && landing ? (
     <ToolLanding
       kind={landing}
-      title={landingCopy[landing].title}
-      eyebrow={landingCopy[landing].eyebrow}
-      description={landingCopy[landing].description}
-      detail={landingCopy[landing].detail}
       ctaLabel={landingCopy[landing].ctaLabel}
       onEnter={enter}
     />

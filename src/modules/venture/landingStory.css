@@ -17,6 +17,42 @@
   font-display: swap;
 }
 
+.vl-ls-page {
+  min-height: 100dvh;
+  background: var(--vl-bg);
+  color: var(--vl-fg);
+}
+.vl-ls-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 64px;
+  padding: 0 22px;
+  background: color-mix(in srgb, var(--vl-bg) 88%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--vl-line);
+}
+.vl-ls-bar__logo {
+  display: block;
+  height: 28px;
+  width: auto;
+}
+.vl-ls-bar__enter {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 16px;
+  background: var(--vl-btn);
+  color: var(--vl-btn-fg);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vl-ls-bar__enter:hover { opacity: 0.88; }
+
 .vl-ls {
   --ls-ink: var(--vl-fg);
   --ls-paper: var(--vl-bg);
@@ -157,8 +193,15 @@
   text-underline-offset: 4px;
 }
 
-/* Question strip */
+.vl-ls .ls-hero {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 64px);
+}
+
+/* Question strip, along the bottom of the hero */
 .vl-ls .ls-strip {
+  margin-top: auto;
   border-block: 1px solid var(--ls-line);
   background: var(--ls-field);
 }
@@ -180,12 +223,21 @@
   color: var(--ls-faint);
 }
 
+.vl-ls .ls-strip-mark {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ls-faint);
+  flex: none;
+}
+
 /* Intro */
 .vl-ls .ls-intro {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(480px, 560px);
   gap: 72px;
-  padding-block: 96px;
+  flex: 1;
+  padding-block: 72px;
   align-items: center;
   overflow: visible;
 }
@@ -1511,8 +1563,8 @@
 .vl-ls[data-kind='grants'] .ls-intro {
   grid-template-columns: minmax(0, 1.15fr) minmax(300px, 420px);
   gap: 40px;
-  padding-block: 44px;
-  align-items: start;
+  padding-block: 56px;
+  align-items: center;
 }
 
 .vl-ls[data-kind='grants'] .ls-split-head,
@@ -1784,7 +1836,8 @@
     padding-block: 16px;
     font-size: 13px;
   }
-  .vl-ls .ls-strip .ls-icon { display: none; }
+  .vl-ls .ls-strip .ls-icon,
+  .vl-ls .ls-strip-mark { display: none; }
   .vl-ls .ls-row {
     grid-template-columns: 42px minmax(0, 1fr);
     gap: 14px;

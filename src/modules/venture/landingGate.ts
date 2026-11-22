@@ -33,9 +33,10 @@ export function grantsHref() {
   return landingSeen('grants') ? '/grants#match' : '/grants';
 }
 
-/** Direct links into a saved report or a linked match skip the landing. */
+/** A saved report, a linked match, or an in-tool hash opens the workspace. A plain visit stays on the landing. */
 export function shouldSkipLanding(tool: VentureTool) {
   const params = new URLSearchParams(window.location.search);
-  if (tool === 'idea') return params.get('from') === 'grants' || Boolean(params.get('r')) || landingSeen('idea');
-  return Boolean(params.get('idea')) || landingSeen('grants');
+  const hash = window.location.hash;
+  if (tool === 'idea') return params.get('from') === 'grants' || Boolean(params.get('r')) || hash === '#validate';
+  return Boolean(params.get('idea')) || hash === '#match';
 }

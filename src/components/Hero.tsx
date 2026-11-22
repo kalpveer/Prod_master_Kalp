@@ -236,9 +236,9 @@ export default function Hero({ onVideoLoad }: { onVideoLoad?: () => void }) {
           {/* Primary Button */}
           <a
             href="/idea"
-            className="group flex flex-1 items-center justify-center gap-2.5 px-8 py-3.5 bg-white text-black text-[13px] font-medium rounded-full tracking-wide hover:bg-white/90 active:scale-[0.97] transition-all duration-300 shadow-lg shadow-white/10 whitespace-nowrap cursor-pointer"
+            className="group flex items-center justify-center gap-2.5 px-8 py-3.5 bg-white text-black text-[13px] font-medium rounded-full tracking-wide hover:bg-white/90 active:scale-[0.97] transition-all duration-300 shadow-lg shadow-white/10 whitespace-nowrap cursor-pointer"
           >
-            Validate Idea
+            Validate idea
             <svg
               className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5"
               fill="none"
@@ -248,15 +248,19 @@ export default function Hero({ onVideoLoad }: { onVideoLoad?: () => void }) {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" />
             </svg>
           </a>
-
-          {/* Secondary */}
           <a
-            href="https://app.productica.in"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-8 py-3.5 text-[13px] font-medium text-white/50 hover:text-white transition-colors duration-300 tracking-wide"
+            href="/grants"
+            className="group flex items-center justify-center gap-2.5 px-8 py-3.5 border border-white/25 text-white text-[13px] font-medium rounded-full tracking-wide hover:border-white/60 hover:bg-white/10 active:scale-[0.97] transition-all duration-300 whitespace-nowrap cursor-pointer"
           >
-            Explore Productica →
+            Explore grants
+            <svg
+              className="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-0.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
           </a>
         </motion.div>
 
