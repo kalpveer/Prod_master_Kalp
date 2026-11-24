@@ -7,7 +7,6 @@ import {
   TrendingUp,
   GraduationCap,
   FlaskConical,
-  ArrowRight,
   X,
 } from 'lucide-react';
 import { HOME_ICP_BY_ID, type HomeIcpId } from '../data/icpHome';
