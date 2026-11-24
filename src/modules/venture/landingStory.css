@@ -62,10 +62,10 @@
   --ls-line: var(--vl-line);
   --ls-btn: var(--vl-btn);
   --ls-btn-fg: var(--vl-btn-fg);
-  --ls-accent: #e1e0cc;
+  --ls-accent: #bbf0c8;
   --ls-field: color-mix(in srgb, var(--vl-fg) 5%, var(--vl-bg));
   --ls-field-2: color-mix(in srgb, var(--vl-fg) 8%, var(--vl-bg));
-  --ls-warm: color-mix(in srgb, #e1e0cc 72%, var(--vl-card));
+  --ls-warm: color-mix(in srgb, #bbf0c8 72%, var(--vl-card));
   --ls-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --ls-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   background: var(--ls-paper);
@@ -109,7 +109,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #7d8a4a;
+  background: #22883a;
   flex: none;
 }
 
@@ -158,7 +158,7 @@
 
 .vl-ls .ls-btn-accent {
   background: var(--ls-accent);
-  color: #111;
+  color: #0d2b14;
 }
 
 .vl-ls .ls-btn-ghost {
@@ -192,6 +192,29 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+
+/* Hero CTA button – prominent green call-to-action in the hero copy block */
+.vl-ls .ls-hero-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding: 15px 28px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--ls-btn);
+  color: var(--ls-btn-fg);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: transform 0.18s, filter 0.18s;
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--ls-btn) 32%, transparent);
+}
+.vl-ls .ls-hero-cta:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
 
 .vl-ls .ls-hero {
   display: flex;
@@ -302,10 +325,10 @@
   max-width: 560px;
   height: 568px;
   margin-inline: auto;
-  border: 1px solid color-mix(in srgb, #78926a 28%, var(--ls-line));
+  border: 1px solid color-mix(in srgb, #3d9e57 22%, var(--ls-line));
   background:
-    linear-gradient(#78926a0d 1px, transparent 1px),
-    linear-gradient(90deg, #78926a0d 1px, transparent 1px),
+    linear-gradient(#3d9e570d 1px, transparent 1px),
+    linear-gradient(90deg, #3d9e570d 1px, transparent 1px),
     var(--ls-field);
   background-size: 30px 30px, 30px 30px, auto;
   border-radius: 26px;
@@ -389,7 +412,7 @@
 .vl-ls .ls-paper-back,
 .vl-ls .ls-paper-shadow {
   background: color-mix(in srgb, var(--ls-card) 92%, var(--ls-field));
-  border: 1px solid color-mix(in srgb, #78926a 22%, var(--ls-line));
+  border: 1px solid color-mix(in srgb, #3d9e57 18%, var(--ls-line));
   transform: rotate(var(--sheet-tilt));
   z-index: 1;
 }
@@ -403,12 +426,12 @@
   border-radius: 3px;
   background: var(--ls-card);
   color: var(--ls-ink);
-  border: 1px solid color-mix(in srgb, #78926a 22%, var(--ls-line));
+  border: 1px solid color-mix(in srgb, #3d9e57 18%, var(--ls-line));
   padding: 24px 26px 18px;
   transform: rotate(var(--paper-tilt));
   z-index: 2;
   font-family: Instrument, ui-sans-serif, system-ui, sans-serif;
-  box-shadow: 0 13px 33px color-mix(in srgb, #244b33 13%, transparent);
+  box-shadow: 0 13px 33px color-mix(in srgb, #1d6b2a 10%, transparent);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -425,7 +448,7 @@
 
 .vl-ls .ls-paper-brand em {
   font-style: normal;
-  color: #7d8a4a;
+  color: #22883a;
 }
 
 .vl-ls .ls-paper-ed {
@@ -460,7 +483,7 @@
 }
 
 .vl-ls .ls-paper h3 span {
-  color: #7d8a4a;
+  color: #22883a;
 }
 
 .vl-ls .ls-paper-sum {
@@ -506,7 +529,7 @@
 .vl-ls .ls-verdict {
   display: inline-block;
   background: var(--ls-warm);
-  color: #5c4a22;
+  color: #164d1f;
   font-size: 8px;
   letter-spacing: 0.08em;
   padding: 3px 6px;
@@ -532,7 +555,7 @@
 }
 
 .vl-ls .ls-gauge-fill {
-  stroke: #e5a541;
+  stroke: #22883a;
   stroke-dasharray: 48 100;
   stroke-dashoffset: 52;
 }
@@ -709,7 +732,7 @@
 .vl-ls .ls-row-ink .ls-row-icon {
   background: var(--ls-accent);
   border-color: var(--ls-accent);
-  color: #111;
+  color: #0d2b14;
 }
 
 .vl-ls .ls-row-ink > p {
@@ -889,6 +912,21 @@
   margin-top: 22px;
 }
 
+
+.vl-ls .ls-arch-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ls-accent) 24%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ls-accent) 45%, transparent);
+  color: var(--ls-accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--ls-accent) 20%, transparent);
+}
+
 .vl-ls .ls-arch-glyph {
   font-size: 42px;
   color: var(--ls-accent);
@@ -933,7 +971,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #5b984b;
+  background: #22883a;
 }
 
 .vl-ls .ls-fits .watch i { background: #d6a94b; }
@@ -986,7 +1024,7 @@
   display: block;
   width: var(--value);
   height: 100%;
-  background: color-mix(in srgb, var(--ls-ink) 62%, #7d8a4a);
+  background: color-mix(in srgb, var(--ls-ink) 50%, #22883a);
   border-radius: 4px;
 }
 
@@ -1061,7 +1099,7 @@
   border-radius: 8px;
   background: var(--ls-warm);
   margin-top: 14px;
-  color: #5c4a22;
+  color: #164d1f;
 }
 
 .vl-ls .ls-risk span {
@@ -1101,7 +1139,9 @@
   height: 64px;
   width: 64px;
   border: 5px solid color-mix(in srgb, var(--ls-ink) 12%, transparent);
-  border-top-color: #c4a15a;
+  border-top-color: #22883a;
+  border-right-color: #22883a;
+  border-bottom-color: #22883a;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2039,4 +2079,58 @@
     transition: none !important;
   }
   .vl-ls .ls-gauge-fill { stroke-dashoffset: 0 !important; }
+}
+
+
+/* Auto-scroll tab animations & progress bar */
+.vl-ls .ls-tab {
+  position: relative;
+  overflow: hidden;
+  transition: background 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.25s ease;
+}
+
+.vl-ls .ls-tab[aria-selected='true'] {
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--ls-ink) 14%, transparent);
+}
+
+.vl-ls .ls-tab-progress-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: var(--ls-accent);
+  width: 100%;
+  transform-origin: left;
+  animation: ls-tab-progress 2.4s linear forwards;
+  pointer-events: none;
+}
+
+.ls-explorer-wrap {
+  display: contents;
+}
+
+.ls-explorer-wrap.is-paused .ls-tab-progress-bar {
+  animation-play-state: paused;
+}
+
+@keyframes ls-tab-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes ls-panel-in {
+  0% {
+    opacity: 0.35;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vl-ls .ls-panel.ls-panel-anim {
+  animation: ls-panel-in 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

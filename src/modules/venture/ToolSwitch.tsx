@@ -1,8 +1,8 @@
 import { grantsHref, ideaHref, markWorkspaceOpen, type VentureTool } from './landingGate';
 
 const tools = [
-  { id: 'idea' as const, href: () => ideaHref(), name: 'Validate', job: 'Score the idea' },
-  { id: 'grants' as const, href: () => grantsHref(), name: 'Grants', job: 'Find funding' },
+  { id: 'idea' as const, href: () => ideaHref(), name: 'Validate' },
+  { id: 'grants' as const, href: () => grantsHref(), name: 'Grants' },
 ];
 
 export default function ToolSwitch({ active, idle }: { active: VentureTool; idle?: boolean }) {
@@ -20,7 +20,6 @@ export default function ToolSwitch({ active, idle }: { active: VentureTool; idle
             className={`vl-switch__item${on ? ' is-on' : ''}`}
           >
             <span className="vl-switch__name">{tool.name}</span>
-            <span className="vl-switch__job">{tool.job}</span>
           </a>
         );
       })}

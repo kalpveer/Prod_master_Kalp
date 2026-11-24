@@ -75,6 +75,7 @@ export interface LandingStoryCopy {
   finalTitle: [string, string];
   finalBody: string;
   finalCta: string;
+  heroCta?: string;
   finalDetail: string;
   crossEyebrow: string;
   crossTitle: [string, string, string?];

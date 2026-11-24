@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { ArrowRight, ArrowUpRight, Check, Download } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Check, Download, Zap } from 'lucide-react';
 import ProducticaFooter from './ProducticaFooter';
 import { landingStory, type FeatureTab, type LandingKind } from './landingContent';
 import './landingStory.css';
@@ -126,13 +126,45 @@ export default function ToolStory({ kind, onCta }: { kind: LandingKind; onCta: (
   useLandingMotion(rootRef);
   const story = landingStory[kind];
   const [tab, setTab] = useState(story.tabs[0].id);
+  const [isPaused, setIsPaused] = useState(false);
+  const [isInView, setIsInView] = useState(false);
+  // Increments every time the active tab changes (auto or manual).
+  // Passed as data-cycle to the selected tab button so the browser
+  // treats it as a fresh element, restarting the CSS progress-bar animation.
+  const [cycleCount, setCycleCount] = useState(0);
+  const explorerRef = useRef<HTMLDivElement>(null);
   const active = story.tabs.find(item => item.id === tab) ?? story.tabs[0];
   const sample = story.sampleHref ? encodeURI(story.sampleHref) : '';
+
+  // Auto-cycle tabs forever when section is visible; pause on hover/touch
+  useEffect(() => {
+    const el = explorerRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setIsInView(entry.isIntersecting);
+    }, { threshold: 0.15 });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (isPaused || !isInView) return;
+    const interval = setInterval(() => {
+      setTab(current => {
+        const index = story.tabs.findIndex(item => item.id === current);
+        const next = story.tabs[(index + 1) % story.tabs.length];
+        return next.id;
+      });
+      setCycleCount(n => n + 1);
+    }, 2400);
+    return () => clearInterval(interval);
+  }, [isPaused, isInView, story.tabs]);
 
   const moveTab = (delta: number) => {
     const index = story.tabs.findIndex(item => item.id === tab);
     const next = story.tabs[(index + delta + story.tabs.length) % story.tabs.length];
     setTab(next.id);
+    setCycleCount(n => n + 1);
   };
 
   return (
@@ -152,6 +184,10 @@ export default function ToolStory({ kind, onCta }: { kind: LandingKind; onCta: (
               <span className="ls-mark" aria-hidden>↗</span>
               <p>{story.introNote}</p>
             </div>
+            <button type="button" className="ls-hero-cta" onClick={onCta} style={{ marginTop: 28 }}>
+              {story.heroCta || (kind === 'idea' ? 'Start validating your idea' : 'Find my grants')}
+              <ArrowRight size={16} style={{ marginLeft: 8 }} />
+            </button>
           </div>
           {kind === 'idea' ? <ReportStage href={sample} /> : <GrantStage />}
         </div>
@@ -201,7 +237,14 @@ export default function ToolStory({ kind, onCta }: { kind: LandingKind; onCta: (
             </p>
           </div>
 
-          <div className="ls-explorer" data-in="copy">
+          <div
+            className={`ls-explorer-wrap${isPaused ? ' is-paused' : ''}`}
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+            onTouchStart={() => setIsPaused(true)}
+            onTouchEnd={() => setIsPaused(false)}
+          >
+          <div className="ls-explorer" data-in="copy" ref={explorerRef}>
             <div className="ls-tabs" role="tablist" aria-label={kind === 'idea' ? 'Report features' : 'Match features'} aria-orientation="vertical">
               {story.tabs.map((item, index) => {
                 const selected = item.id === active.id;
@@ -215,7 +258,8 @@ export default function ToolStory({ kind, onCta }: { kind: LandingKind; onCta: (
                     aria-selected={selected}
                     aria-controls={`panel-${item.id}`}
                     tabIndex={selected ? 0 : -1}
-                    onClick={() => setTab(item.id)}
+                    data-cycle={selected ? cycleCount : undefined}
+                    onClick={() => { setTab(item.id); setCycleCount(n => n + 1); }}
                     onKeyDown={event => {
                       if (event.key === 'ArrowDown' || event.key === 'ArrowRight') { event.preventDefault(); moveTab(1); }
                       if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') { event.preventDefault(); moveTab(-1); }
@@ -229,11 +273,18 @@ export default function ToolStory({ kind, onCta }: { kind: LandingKind; onCta: (
                       <small>{item.blurb}</small>
                     </span>
                     {icons.spark}
+                    {selected && (
+                      <span
+                        key={`bar-${item.id}-${cycleCount}`}
+                        className="ls-tab-progress-bar"
+                        aria-hidden="true"
+                      />
+                    )}
                   </button>
                 );
               })}
             </div>
-            <article className="ls-panel" id={`panel-${active.id}`} role="tabpanel" aria-labelledby={`tab-${active.id}`} tabIndex={0}>
+            <article key={active.id} className="ls-panel ls-panel-anim" id={`panel-${active.id}`} role="tabpanel" aria-labelledby={`tab-${active.id}`} tabIndex={0}>
               <div className="ls-panel-top">
                 <span>{tabIcon[active.panel]} {active.kicker}</span>
                 {kind === 'idea' && <span className="ls-sample">From the sample</span>}
@@ -246,6 +297,7 @@ export default function ToolStory({ kind, onCta }: { kind: LandingKind; onCta: (
                 <p>{active.takeaway}</p>
               </div>
             </article>
+          </div>
           </div>
 
           <div className="ls-feature-foot">
@@ -544,7 +596,9 @@ function FeatureBody({ panel }: { panel: FeatureTab['panel'] }) {
     return (
       <>
         <div className="ls-arch">
-          <span className="ls-arch-glyph" aria-hidden>✳</span>
+          <div className="ls-arch-icon" aria-hidden>
+            <Zap size={22} strokeWidth={2.2} />
+          </div>
           <div>
             <span className="ls-paper-label">Sample archetype</span>
             <h4>The Efficiency Engine</h4>
@@ -612,7 +666,7 @@ function FeatureBody({ panel }: { panel: FeatureTab['panel'] }) {
         <div className="ls-rings">
           {['Market Ready', 'Growth Ready', 'Investment Ready'].map(label => (
             <div key={label}>
-              <span className="ls-ring">1</span>
+              <span className="ls-ring">9</span>
               <strong>{label}</strong>
             </div>
           ))}

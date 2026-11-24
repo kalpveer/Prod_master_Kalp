@@ -540,59 +540,152 @@ export default function WhyChooseProductica() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
           >
-            <button
+            {/* Backdrop with subtle noise texture */}
+            <motion.button
               type="button"
               aria-label="Close"
-              className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+              className="absolute inset-0 bg-black/60 backdrop-blur-md"
               onClick={closePopup}
-            />
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              <div className="absolute inset-0 opacity-[0.03]" style={{
+                backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`,
+                backgroundSize: '128px 128px',
+              }} />
+            </motion.button>
+
+            {/* Modal Card */}
             <motion.div
               role="dialog"
               aria-modal="true"
-              initial={{ opacity: 0, y: 16, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 10, scale: 0.97 }}
-              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              className="relative z-10 w-full max-w-lg rounded-3xl border border-white/15 bg-[#0a0a0a] p-6 md:p-8 shadow-2xl"
+              initial={{ opacity: 0, y: 20, scale: 0.95, filter: 'blur(8px)' }}
+              animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, y: 12, scale: 0.97, filter: 'blur(4px)' }}
+              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              className="relative z-10 w-full max-w-lg overflow-hidden"
             >
-              <button
-                type="button"
-                onClick={closePopup}
-                className="absolute top-4 right-4 w-8 h-8 rounded-full border border-white/15 flex items-center justify-center text-white/50 hover:text-white hover:border-white/30"
-                aria-label="Close popup"
-              >
-                <X className="w-4 h-4" />
-              </button>
-              <p className="text-[10px] font-mono uppercase tracking-[0.28em] text-white/35 mb-2">
-                {HOME_ICP_BY_ID[popupId].label}
-              </p>
-              <p className="text-lg md:text-xl font-light tracking-tight text-white leading-snug mb-5 pr-8">
-                {HOME_ICP_BY_ID[popupId].reality}
-              </p>
-              <ul className="flex flex-col gap-2.5 mb-7">
-                {HOME_ICP_BY_ID[popupId].outcomes.map((o) => (
-                  <li key={o} className="flex items-start gap-2 text-sm text-white/65 font-light">
-                    <span className="w-1 h-1 rounded-full bg-white/40 mt-2 shrink-0" />
-                    {o}
-                  </li>
-                ))}
-              </ul>
-              <div className="flex flex-col sm:flex-row gap-3">
-                <a
-                  href={`/${popupId}`}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-white text-black text-sm font-semibold hover:bg-white/90"
-                >
-                  Open full {HOME_ICP_BY_ID[popupId].label.toLowerCase()} page
-                  <ArrowRight className="w-4 h-4" />
-                </a>
-                <a
-                  href={HOME_ICP_BY_ID[popupId].ctaHref}
-                  onClick={closePopup}
-                  className="inline-flex items-center justify-center px-6 py-3 rounded-full border border-white/20 text-white/70 text-sm hover:text-white hover:border-white/40"
-                >
-                  {HOME_ICP_BY_ID[popupId].cta}
-                </a>
+              {/* Subtle top accent bar */}
+              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-white/30 to-transparent" />
+
+              {/* Card Background */}
+              <div className="relative rounded-3xl bg-[#080808] border border-white/10 shadow-[0_25px_60px_rgba(0,0,0,0.7),_0_0_0_1px_rgba(255,255,255,0.03)_inset] backdrop-blur-xl">
+                {/* Subtle inner glow */}
+                <div className="absolute inset-0 rounded-3xl bg-gradient-to-b from-white/[0.02] to-transparent pointer-events-none" />
+
+                <div className="relative p-6 md:p-8">
+
+                  {/* Close Button - refined */}
+                  <motion.button
+                    type="button"
+                    onClick={closePopup}
+                    className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/50 hover:text-white hover:bg-white/10 hover:border-white/20 transition-all duration-300"
+                    aria-label="Close popup"
+                    whileHover={{ scale: 1.05 }}
+                    whileTap={{ scale: 0.95 }}
+                  >
+                    <X className="w-4 h-4" />
+                  </motion.button>
+
+                  {/* Segment Label */}
+                  <motion.p
+                    initial={{ opacity: 0, y: -8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.1, duration: 0.4 }}
+                    className="text-[10px] font-mono uppercase tracking-[0.3em] text-white/40 mb-3"
+                  >
+                    {HOME_ICP_BY_ID[popupId].label}
+                  </motion.p>
+
+                  {/* Main Statement */}
+                  <motion.p
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.15, duration: 0.5 }}
+                    className="text-lg md:text-xl font-light tracking-tight text-white leading-snug mb-6 pr-2"
+                  >
+                    {HOME_ICP_BY_ID[popupId].reality}
+                  </motion.p>
+
+                  {/* Divider */}
+                  <motion.div
+                    initial={{ opacity: 0, scaleX: 0 }}
+                    animate={{ opacity: 1, scaleX: 1 }}
+                    transition={{ delay: 0.2, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                    className="w-16 h-px bg-gradient-to-r from-white/20 via-white/40 to-white/20 mb-6"
+                  />
+
+                  {/* Outcomes List */}
+                  <motion.ul
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.25, duration: 0.5 }}
+                    className="flex flex-col gap-3 mb-7"
+                  >
+                    {HOME_ICP_BY_ID[popupId].outcomes.map((o, i) => (
+                      <motion.li
+                        key={o}
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 0.3 + i * 0.08, duration: 0.4 }}
+                        className="flex items-start gap-3 text-sm text-white/70 font-light leading-relaxed group"
+                      >
+                        <motion.span
+                          className="w-1.5 h-1.5 rounded-full bg-white/30 shrink-0 mt-2 transition-all duration-300 group-hover:bg-white group-hover:scale-125"
+                          style={{ boxShadow: '0 0 8px rgba(255,255,255,0.3)' }}
+                        />
+                        <span className="text-white/80">{o}</span>
+                      </motion.li>
+                    ))}
+                  </motion.ul>
+
+                  {/* CTA Buttons */}
+                  <motion.div
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.35, duration: 0.5 }}
+                    className="flex flex-col sm:flex-row gap-3 pt-2"
+                  >
+                    {/* Primary CTA */}
+                    <motion.a
+                      href={`/${popupId}`}
+                      className="relative group flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-white text-black text-sm font-semibold tracking-wide hover:bg-white/90 active:scale-[0.98] transition-all duration-300 shadow-lg shadow-white/10 whitespace-nowrap"
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.98 }}
+                    >
+                      <span className="relative z-10">Open full {HOME_ICP_BY_ID[popupId].label.toLowerCase()} page</span>
+                      <motion.svg
+                        className="w-4 h-4 transition-transform duration-300"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={2.5}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        animate={{ x: [0, 4, 0] }}
+                        transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+                      >
+                        <path d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                      </motion.svg>
+                    </motion.a>
+
+                    {/* Secondary CTA */}
+                    <motion.a
+                      href={HOME_ICP_BY_ID[popupId].ctaHref}
+                      onClick={closePopup}
+                      className="relative group flex items-center justify-center px-7 py-3.5 rounded-full border border-white/15 text-white/80 text-sm font-medium tracking-wide hover:text-white hover:border-white/40 hover:bg-white/5 active:scale-[0.98] transition-all duration-300 whitespace-nowrap"
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.98 }}
+                    >
+                      <span className="relative z-10">{HOME_ICP_BY_ID[popupId].cta}</span>
+                      <div className="absolute inset-0 rounded-full bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                    </motion.a>
+                  </motion.div>
+
+                </div>
               </div>
             </motion.div>
           </motion.div>

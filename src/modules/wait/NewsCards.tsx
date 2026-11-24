@@ -78,17 +78,6 @@ export default function NewsCards() {
       </div>
 
       <div className="relative h-[270px]">
-        {[2, 1, 0].map(offset => (
-          <div
-            key={offset}
-            className="absolute inset-x-0 top-0 rounded-2xl border border-white/10 bg-white/[0.03]"
-            style={{
-              transform: `translateY(${offset * 10}px) scale(${1 - offset * 0.03})`,
-              opacity: offset === 0 ? 1 : 0.35,
-              zIndex: 3 - offset,
-            }}
-          />
-        ))}
         <AnimatePresence mode="wait">
           <motion.a
             key={card.href}
@@ -130,7 +119,10 @@ export default function NewsCards() {
             type="button"
             aria-label={`Headline ${n + 1}`}
             onClick={() => setI(n)}
-            className={`h-1 flex-1 rounded-full ${n === i ? 'bg-white' : 'bg-white/15'}`}
+            className="h-1.5 flex-1 rounded-full transition-all cursor-pointer"
+            style={{
+              background: n === i ? 'var(--vl-fg)' : 'color-mix(in srgb, var(--vl-fg) 18%, transparent)',
+            }}
           />
         ))}
       </div>

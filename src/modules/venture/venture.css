@@ -14,14 +14,14 @@
 }
 
 .vl[data-theme='light'] {
-  --vl-bg: #f3f2ee;
-  --vl-fg: #161616;
-  --vl-muted: rgba(22, 22, 22, 0.62);
-  --vl-faint: rgba(22, 22, 22, 0.42);
-  --vl-line: rgba(22, 22, 22, 0.12);
+  --vl-bg: #f4fbf0;
+  --vl-fg: #152a0e;
+  --vl-muted: rgba(21, 42, 14, 0.60);
+  --vl-faint: rgba(21, 42, 14, 0.40);
+  --vl-line: rgba(21, 42, 14, 0.11);
   --vl-card: #ffffff;
-  --vl-btn: #161616;
-  --vl-btn-fg: #f7f7f5;
+  --vl-btn: #1d6b2a;
+  --vl-btn-fg: #f5fbf3;
   color-scheme: light;
 }
 
