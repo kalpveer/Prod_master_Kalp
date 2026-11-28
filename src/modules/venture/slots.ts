@@ -164,7 +164,7 @@ export async function finishRazorpayPurchase(start: CheckoutStart): Promise<void
     orderId: start.razorpayOrderId,
     amountPaise: start.amountPaise || 0,
     currency: start.currency || 'INR',
-    description: start.label || 'VentureLab slots',
+    description: start.label || 'Productica slots',
   });
   await invokeFunction('slot-fulfill', {
     orderId: start.orderId,

@@ -81,9 +81,9 @@ export default function Navbar({ showBackButton, backHref = "/#ecosystem", onBac
   ];
 
   const products = [
-    { name: 'Validation', href: '/idea', external: false },
-    { name: 'Grants tool', href: '/grants', external: false },
-    { name: 'Agents', href: 'https://agents.productica.in/', external: true },
+    { name: 'Idea Validation', href: '/idea', external: false },
+    { name: 'Grant Matching', href: '/grants', external: false },
+    { name: 'Productica Teams', href: 'https://agents.productica.in/', external: true },
     { name: 'Productica One', href: 'https://app.productica.in', external: true },
   ];
 

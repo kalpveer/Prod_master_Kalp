@@ -13,7 +13,7 @@ export default function ShareReport({ token }: { token: string }) {
   >({ status: 'loading' });
 
   useEffect(() => {
-    document.title = 'Shared report · VentureLab';
+    document.title = 'Shared report · Productica';
     let alive = true;
     void ideaApi.getShared(token).then(row => {
       if (!alive) return;
@@ -21,7 +21,7 @@ export default function ShareReport({ token }: { token: string }) {
         setState({ status: 'missing' });
         return;
       }
-      document.title = `${row.startup_name || row.title || 'Shared report'} · VentureLab`;
+      document.title = `${row.startup_name || row.title || 'Shared report'} · Productica`;
       setState({
         status: 'ready',
         markdown: row.markdown,

@@ -15,7 +15,6 @@ import WhyChooseProductica from '../components/WhyChooseProductica';
 
 import SocialProof from '../components/SocialProof';
 
-import Pricing from '../components/Pricing';
 import Testimony from '../components/Testimony';
 import Modules from '../components/Modules';
 import Contact from '../components/Contact';
@@ -80,9 +79,6 @@ export default function Home() {
         <div id="ecosystem">
           <EcosystemDifference />
         </div>
-
-        {/* 6. Credits: Productica One + Productica Teams */}
-        <Pricing />
 
         <Testimony />
 

@@ -22,17 +22,17 @@ const products = [
   },
   {
     id: 'venture-labs',
-    title: 'VentureLab',
+    title: 'Idea Validation',
     eyebrow: 'Validation & grants',
     body:
-      'Start here when the idea is still forming. VentureLab helps you pressure-test the concept, see what to fix, and find funding paths that actually fit.',
+      'Start here when the idea is still forming. Idea Validation helps you pressure-test the concept, see what to fix, and find funding paths that actually fit.',
     highlights: [
       'Structured idea validation before you spend time or capital',
       'Clear reports you can share with mentors and investors',
       'Grant matching aligned to your sector and stage',
     ],
     meta: 'Idea validation & grants · on this site',
-    cta: 'Open VentureLab',
+    cta: 'Open Idea Validation',
     href: '/idea',
     image: '/products/venturelab.jpg',
     external: false,
@@ -109,6 +109,7 @@ function SlideCard({ product }: { product: (typeof products)[number] }) {
             draggable={false}
             className="absolute inset-0 size-full object-cover"
           />
+          <div className="pointer-events-none absolute inset-0 bg-black/40" aria-hidden />
         </div>
       </div>
     </article>

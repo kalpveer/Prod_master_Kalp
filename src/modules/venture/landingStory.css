@@ -2134,3 +2134,10 @@
 .vl-ls .ls-panel.ls-panel-anim {
   animation: ls-panel-in 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* Blocks filled with the ink colour: the default highlight is ink on ink, so selected text vanishes. */
+.vl-ls :is(.ls-final, .ls-cross, .ls-row-ink, .ls-arch, .ls-next, .ls-tab[aria-selected='true']) ::selection,
+.vl-ls :is(.ls-final, .ls-cross, .ls-row-ink, .ls-arch, .ls-next, .ls-tab[aria-selected='true'])::selection {
+  background: var(--ls-accent);
+  color: #111;
+}

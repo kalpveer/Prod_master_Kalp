@@ -181,7 +181,7 @@ export default function ToolStory({ kind, onCta }: { kind: LandingKind; onCta: (
             <p className="ls-lead" style={{ marginTop: 28 }}>{story.introLead}</p>
             <p className="ls-intro-body">{story.introBody}</p>
             <div className="ls-intro-note">
-              <span className="ls-mark" aria-hidden>↗</span>
+              <span className="ls-mark" aria-hidden><ArrowUpRight size={18} /></span>
               <p>{story.introNote}</p>
             </div>
             <button type="button" className="ls-hero-cta" onClick={onCta} style={{ marginTop: 28 }}>
@@ -369,7 +369,7 @@ export default function ToolStory({ kind, onCta }: { kind: LandingKind; onCta: (
           <div className="ls-steps">
             {story.steps.map((step, i) => (
               <article key={step.title} data-in="step" style={{ '--i': i } as CSSProperties}>
-                <span className="ls-step-n">{String(i + 1).padStart(2, '0')}<span>↗</span></span>
+                <span className="ls-step-n">{String(i + 1).padStart(2, '0')}<ArrowUpRight size={28} strokeWidth={1.5} aria-hidden /></span>
                 <h3>{step.title}</h3>
                 <p>{step.body}</p>
               </article>
@@ -542,7 +542,7 @@ function ReportStage({ href, compact }: { href: string; compact?: boolean }) {
           </svg>
         </div>
         <div className="ls-insight">
-          <span aria-hidden>↗</span>
+          <span aria-hidden><ArrowUpRight size={16} /></span>
           <p><b>The next move</b> Test the safe-to-withdraw ritual with real freelancers before building a full tax app.</p>
         </div>
         <div className="ls-paper-foot"><span>Clarity before code.</span><span>01 / 13</span></div>
@@ -672,7 +672,7 @@ function FeatureBody({ panel }: { panel: FeatureTab['panel'] }) {
           ))}
         </div>
         <div className="ls-next">
-          <span>Do next ↗</span>
+          <span>Do next <ArrowUpRight size={12} style={{ display: 'inline' }} aria-hidden /></span>
           <p>Run a manual concierge test with 10 multiclient freelancers before building a full tax product.</p>
         </div>
       </>
@@ -707,7 +707,7 @@ function FeatureBody({ panel }: { panel: FeatureTab['panel'] }) {
   }
   return (
     <div className="ls-next">
-      <span>Official page ↗</span>
+      <span>Official page <ArrowUpRight size={12} style={{ display: 'inline' }} aria-hidden /></span>
       <p>Each ready match carries the provider, a short why, and the scheme site. We never submit the form.</p>
     </div>
   );

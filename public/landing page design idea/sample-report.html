@@ -761,7 +761,7 @@ const cite=html=>{
   return html.replace(/\[(\d{1,2})\](?!\()/g,(m,n)=>{
     const src=D.sources&&D.sources[+n-1];
     if(!src)return m;
-    return `<span class="cite"><button class="cite-b" type="button" aria-expanded="false" aria-label="Show source ${n}">${n}</button><span class="cite-card"><b>${src[0]}</b>: ${src[1]} (${src[2]}). <a href="${src[3]}" target="_blank" rel="noopener">${host(src[3])} ↗</a></span></span>`;
+    return `<span class="cite"><button class="cite-b" type="button" aria-expanded="false" aria-label="Show source ${n}">${n}</button><span class="cite-card"><b>${src[0]}</b>: ${src[1]} (${src[2]}). <a href="${src[3]}" target="_blank" rel="noopener">${host(src[3])} &#8599;&#xFE0E;</a></span></span>`;
   });
 };
 

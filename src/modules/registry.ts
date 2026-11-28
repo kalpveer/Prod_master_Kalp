@@ -20,7 +20,7 @@ export interface AppModule {
 export const modules: AppModule[] = [
   {
     path: '/idea',
-    title: 'VentureLab',
+    title: 'Productica',
     requiresAuth: true,
     landing: 'idea',
     load: () => import('./idea/IdeaModule'),
@@ -33,7 +33,7 @@ export const modules: AppModule[] = [
   },
   {
     path: '/grants',
-    title: 'VentureLab',
+    title: 'Productica',
     requiresAuth: true,
     landing: 'grants',
     load: () => import('./grants/GrantsModule'),

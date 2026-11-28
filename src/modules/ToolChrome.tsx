@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, LogOut, Moon, Plus, Sun } from 'lucide-react';
 import type { VentureTool } from './venture/landingGate';
-import VentureLabLogo from './venture/VentureLabLogo';
+import ProducticaLogo from './venture/ProducticaLogo';
 import ToolSwitch from './venture/ToolSwitch';
 import SlotDialog from './venture/SlotDialog';
 import { openSlotDialog } from './venture/slots';
@@ -44,10 +44,7 @@ export default function ToolChrome({ active, account, onSignOut, admin }: Props)
   return (
     <header className="vl-chrome">
       <div className="vl-chrome__bar">
-        <VentureLabLogo
-          surface={theme === 'dark' ? 'dark' : 'light'}
-          imgClassName="vl-chrome__logo"
-        />
+        <ProducticaLogo />
         <ToolSwitch active={active} idle={admin} />
         <div className="vl-chrome__end">
           {!admin && (

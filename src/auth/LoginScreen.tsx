@@ -4,7 +4,7 @@ import { getSupabase } from '../lib/supabase';
 import { useVentureTheme } from '../modules/venture/theme';
 import { useAuth } from './useAuth';
 import type { VentureTool } from '../modules/venture/landingGate';
-import VentureLabLogo from '../modules/venture/VentureLabLogo';
+import ProducticaLogo from '../modules/venture/ProducticaLogo';
 import ToolSwitch from '../modules/venture/ToolSwitch';
 import { normalizePhone, normalizeUsername, validatePassword, validatePhone, validateUsername } from './redirect';
 
@@ -238,10 +238,7 @@ export default function LoginScreen({ title, active = 'idea' }: { title: string;
       <div className="vl-auth-glow" style={{ width: 380, height: 380, right: -120, bottom: -80, background: '#8ea0ae', opacity: 0.4 }} />
       <header className="vl-chrome relative z-10">
         <div className="vl-chrome__bar">
-          <VentureLabLogo
-            surface={theme === 'dark' ? 'dark' : 'light'}
-            imgClassName="vl-chrome__logo"
-          />
+          <ProducticaLogo />
           <ToolSwitch active={active} />
           <div className="vl-chrome__end">
             <button

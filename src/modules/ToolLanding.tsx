@@ -1,6 +1,5 @@
 import ToolStory from './venture/ToolStory';
-import VentureLabLogo from './venture/VentureLabLogo';
-import { useVentureTheme } from './venture/theme';
+import ProducticaLogo from './venture/ProducticaLogo';
 
 interface Props {
   kind: 'idea' | 'grants';
@@ -10,16 +9,10 @@ interface Props {
 
 /** The story is the landing. The first section is the hero. */
 export default function ToolLanding({ kind, ctaLabel, onEnter }: Props) {
-  const { theme } = useVentureTheme();
-
   return (
     <div className="vl-ls-page">
       <header className="vl-ls-bar">
-        <VentureLabLogo
-          href="/"
-          surface={theme === 'dark' ? 'dark' : 'light'}
-          imgClassName="vl-ls-bar__logo"
-        />
+        <ProducticaLogo />
         <button type="button" className="vl-ls-bar__enter" onClick={onEnter}>
           {ctaLabel}
         </button>

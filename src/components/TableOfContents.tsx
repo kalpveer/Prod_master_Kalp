@@ -9,8 +9,7 @@ const sections = [
   { id: 'achievements', label: '05. Achievements' },
   { id: 'stack', label: '06. Stack' },
   { id: 'spis', label: '07. SPIS' },
-  { id: 'pricing-section', label: '08. Pricing' },
-  { id: 'contact', label: '09. Contact' },
+  { id: 'contact', label: '08. Contact' },
 ];
 
 export default function TableOfContents() {

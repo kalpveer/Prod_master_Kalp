@@ -89,7 +89,7 @@ export default function ReportFrame({
     <div className="vl-overlay fixed inset-0 z-50 flex flex-col">
       <div className="vl-overlay__top h-12 flex-none flex items-center justify-between gap-3 px-4 md:px-8">
         {shareOnly ? (
-          <span className="text-xs tracking-wide" style={{ color: 'var(--vl-muted)' }}>VentureLab report</span>
+          <span className="text-xs tracking-wide" style={{ color: 'var(--vl-muted)' }}>Idea Validation report</span>
         ) : (
           <button onClick={onBack} className="flex items-center gap-2 text-xs font-medium" style={{ color: 'var(--vl-muted)' }}>
             <ArrowLeft size={14} /> Validate

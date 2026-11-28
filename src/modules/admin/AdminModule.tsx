@@ -65,7 +65,7 @@ export default function AdminModule() {
   const [busy, setBusy] = useState('');
 
   useEffect(() => {
-    document.title = 'Admin · VentureLab';
+    document.title = 'Admin · Productica';
     const lenis = (window as unknown as { lenis?: { stop: () => void; start: () => void } }).lenis;
     lenis?.stop();
     return () => lenis?.start();

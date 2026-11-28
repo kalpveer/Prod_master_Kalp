@@ -72,7 +72,7 @@ export default function GrantsModule() {
   }, [runs?.length]);
 
   useEffect(() => {
-    document.title = 'Grants · VentureLab';
+    document.title = 'Grants · Productica';
   }, []);
 
   useEffect(() => {

@@ -42,7 +42,7 @@ export default function IdeaModule() {
   }, []);
 
   useEffect(() => {
-    document.title = 'Validate · VentureLab';
+    document.title = 'Validate · Productica';
   }, []);
 
   // keep the open report in the URL so a refresh or the browser back button behaves

@@ -46,6 +46,15 @@
   cursor: pointer;
 }
 
+/* black filter over the side previews */
+.ps-rail::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
 .ps-rail img {
   position: absolute;
   inset: 0;
@@ -69,7 +78,16 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ps-track,
-  .ps-rail img {
+  /* black filter over the side previews */
+.ps-rail::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+.ps-rail img {
     transition: none;
   }
 }

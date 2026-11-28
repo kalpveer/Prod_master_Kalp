@@ -241,7 +241,7 @@ ${eligible ? '<a class="sb-btn" href="https://gtm.syncoro.com" target="_blank" r
     const src = D.sources && D.sources[+n - 1];
     const url = src && /^https?:\/\//i.test(String(src[3] || '').replace(/&amp;/g, '&')) ? src[3] : '';
     const card = src
-      ? `<b>${src[0] || 'Source ' + n}</b>${src[1] ? ': ' + src[1] : ''}${src[2] ? ` (${src[2]})` : ''}${url ? `. <a href="${url}" target="_blank" rel="noopener">${E(host(url.replace(/&amp;/g, '&')))} ↗</a>` : ''}`
+      ? `<b>${src[0] || 'Source ' + n}</b>${src[1] ? ': ' + src[1] : ''}${src[2] ? ` (${src[2]})` : ''}${url ? `. <a href="${url}" target="_blank" rel="noopener">${E(host(url.replace(/&amp;/g, '&')))} &#8599;&#xFE0E;</a>` : ''}`
       : `<b>Source ${n}</b> listed in the report sources.`;
     return `<span class="cite"><button class="cite-b" type="button" aria-expanded="false" aria-label="Source ${n}">${n}</button><span class="cite-card">${card}</span></span>`;
   });

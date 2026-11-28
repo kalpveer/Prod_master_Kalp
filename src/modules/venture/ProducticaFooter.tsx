@@ -1,6 +1,5 @@
 import { grantsHref, ideaHref, markWorkspaceOpen } from './landingGate';
 import { useVentureTheme } from './theme';
-import VentureLabLogo from './VentureLabLogo';
 
 const company = [
   { label: 'About', href: '/about' },
@@ -19,14 +18,13 @@ type FooterTone = 'light' | 'dark';
 
 const toneStyles: Record<
   FooterTone,
-  { shell: string; copy: string; label: string; link: string; rule: string; copyright: string }
+  { shell: string; copy: string; label: string; link: string; copyright: string }
 > = {
   light: {
     shell: 'border-t border-black/10',
     copy: 'text-black/55',
     label: 'text-black/35',
     link: 'text-black/65 hover:text-black',
-    rule: 'bg-black/15',
     copyright: 'border-t border-black/10 text-black/40',
   },
   dark: {
@@ -34,7 +32,6 @@ const toneStyles: Record<
     copy: 'text-white/55',
     label: 'text-white/35',
     link: 'text-white/70 hover:text-white',
-    rule: 'bg-white/25',
     copyright: 'border-t border-white/10 text-white/35',
   },
 };
@@ -43,7 +40,6 @@ export default function ProducticaFooter({ tone }: { tone?: FooterTone }) {
   const { theme } = useVentureTheme();
   const resolved: FooterTone = tone ?? (theme === 'light' ? 'light' : 'dark');
   const t = toneStyles[resolved];
-  const logoSurface = resolved === 'light' ? 'light' : 'dark';
 
   return (
     <footer className={t.shell}>
@@ -59,12 +55,6 @@ export default function ProducticaFooter({ tone }: { tone?: FooterTone }) {
                   Productica
                 </span>
               </a>
-              <span className={`hidden h-6 w-px shrink-0 sm:block ${t.rule}`} aria-hidden />
-              <VentureLabLogo
-                href="/"
-                surface={logoSurface}
-                imgClassName="h-8 w-auto object-contain md:h-9"
-              />
             </div>
             <p className={`mt-5 max-w-sm text-sm leading-relaxed ${t.copy}`}>
               Tools and insights to help founders validate ideas, discover opportunities, and build smarter.
