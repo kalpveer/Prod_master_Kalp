@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { OPS_PATH } from './admin/opsPath';
 import type { VentureTool } from './venture/landingGate';
 
 // Every app-style page (anything beyond the marketing site) is a module registered here.
@@ -26,9 +27,9 @@ export const modules: AppModule[] = [
     load: () => import('./idea/IdeaModule'),
   },
   {
-    path: '/admin',
-    title: 'Admin',
-    requiresAuth: true,
+    path: OPS_PATH,
+    title: 'Productica',
+    requiresAuth: false,
     load: () => import('./admin/AdminModule'),
   },
   {

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import ReactMarkdown from 'react-markdown';
-import { ArrowRight, ArrowUpRight, FileText, Trash2 } from 'lucide-react';
+import { ArrowRight, FileText, Trash2 } from 'lucide-react';
 import { PrismaHero } from '@/components/ui/prisma-hero';
 import { useAuth } from '../../auth/useAuth';
 import ToolChrome from '../ToolChrome';
@@ -13,8 +12,7 @@ import { ideaApi } from '../idea/ideaApi';
 import type { IdeaReportSummary } from '../idea/types';
 import WaitNewsScreen from '../wait/WaitNewsScreen';
 import { grantsApi, type GrantRunSummary } from './grantsApi';
-import { extractApplyLinks, isHttpUrl, linkifyMarkdown } from './linkify';
-import { prepareGrantReport } from './reportMarkdown';
+import GrantResults from './GrantResults';
 import {
   GRANT_APPLICANTS,
   GRANT_SECTORS,
@@ -143,7 +141,6 @@ export default function GrantsModule() {
     applicant: input.applicant ? '' : 'Pick who is applying.',
   };
   const hasResults = matches !== null;
-  const applyLinks = useMemo(() => extractApplyLinks(report), [report]);
 
   const chooseIdea = (idea: IdeaReportSummary) => {
     setSourceId(idea.id);
@@ -352,27 +349,17 @@ export default function GrantsModule() {
         </section>
 
         {hasResults && (
-          <section id="results" className="mt-14 scroll-mt-8">
-            <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
-              <div>
-                <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-white/30">Your shortlist</p>
-                <h2 className="mt-2 text-2xl md:text-3xl font-light tracking-tight">
-                  Apply where it <span className="font-semibold">already fits.</span>
-                </h2>
-              </div>
-              <button type="button" onClick={() => { setShowForm(true); document.getElementById('match')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-sm text-white/50 hover:text-white transition-colors">
-                Adjust answers
-              </button>
-            </div>
-            <ResultList
-              busy={busy}
-              report={report}
-              applyLinks={applyLinks}
-              readyMatches={readyMatches}
-              laterMatches={laterMatches}
-              source={source}
-            />
-          </section>
+          <GrantResults
+            busy={busy}
+            report={report}
+            readyMatches={readyMatches}
+            laterMatches={laterMatches}
+            source={source}
+            onAdjust={() => {
+              setShowForm(true);
+              document.getElementById('match')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+          />
         )}
 
         <div className={hasResults ? 'mt-16' : 'mt-14'}>
@@ -586,143 +573,6 @@ function ContextCard({ source, input, validateHref, asking, hasIdeas }: { source
         Validate this idea <ArrowRight size={14} />
       </a>
     </div>
-  );
-}
-
-function ResultList({
-  busy,
-  report,
-  applyLinks,
-  readyMatches,
-  laterMatches,
-  source,
-}: {
-  busy: boolean;
-  report: string;
-  applyLinks: { href: string; label: string }[];
-  readyMatches: GrantMatch[];
-  laterMatches: GrantMatch[];
-  source: IdeaReportSummary | null;
-}) {
-  if (busy) {
-    return (
-      <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-8">
-        <p className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-widest text-white/60">
-          <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /> Matching
-        </p>
-        <p className="mt-3 text-base font-semibold tracking-tight">Updating this shortlist.</p>
-      </div>
-    );
-  }
-
-  const cards = [...readyMatches, ...laterMatches];
-  const extraLinks = applyLinks.filter(link => !cards.some(m => m.scheme.href === link.href));
-
-  return (
-    <div className="grid gap-4">
-      {source && (
-        <a href={`/idea?r=${source.id}`} onClick={markWorkspaceOpen} className="rounded-2xl border border-white/10 px-5 py-4 flex flex-wrap items-center justify-between gap-3 hover:border-white/25 transition-colors">
-          <span>
-            <span className="block text-[10px] font-mono uppercase tracking-[0.25em] text-white/30">From idea validation</span>
-            <span className="mt-1 block text-sm font-semibold">{source.startup_name?.trim() || source.title || source.idea}</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-sm text-white/60">Open report <ArrowRight size={14} /></span>
-        </a>
-      )}
-
-      {cards.length > 0 && (
-        <div className="grid md:grid-cols-2 gap-3">
-          {readyMatches.map(match => <MatchCard key={match.scheme.id} match={match} />)}
-          {laterMatches.map(match => <MatchCard key={match.scheme.id} match={match} />)}
-        </div>
-      )}
-
-      {reportParts(report).map((part, i) => (
-        <article key={i} className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-5 sm:px-6">
-          <GrantMarkdown text={part} />
-        </article>
-      ))}
-
-      {cards.length === 0 && extraLinks.length > 0 && (
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-4">
-          <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-white/30">Official pages</p>
-          <div className="mt-2 grid gap-1">
-            {extraLinks.map(link => (
-              <a key={link.href} href={link.href} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-3 rounded-xl px-2 py-2.5 text-sm hover:bg-black/5">
-                <span className="min-w-0 truncate font-semibold">{link.label}</span>
-                <span className="inline-flex shrink-0 items-center gap-1 text-white/50">Open <ArrowUpRight size={14} /></span>
-              </a>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {!report && cards.length === 0 && extraLinks.length === 0 && (
-        <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-5 py-8">
-          <p className="text-base font-semibold tracking-tight">No schemes came back</p>
-          <p className="mt-2 text-sm text-white/40 leading-relaxed">Try a broader sector, or add more detail in the venture description.</p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function reportParts(text: string): string[] {
-  const clean = prepareGrantReport(text);
-  if (!clean) return [];
-  return clean.split(/\n\s*(?:---|\*\*\*)\s*\n/).map(part => part.trim()).filter(Boolean);
-}
-
-function GrantMarkdown({ text }: { text: string }) {
-  return (
-    <div className="vl-report text-sm leading-relaxed">
-      <ReactMarkdown
-        components={{
-          h1: ({ children }) => <h2 className="vl-report-title">{children}</h2>,
-          h2: ({ children }) => <h2 className="vl-report-title">{children}</h2>,
-          h3: ({ children }) => <h3 className="vl-report-title">{children}</h3>,
-          h4: ({ children }) => <h3 className="vl-report-title">{children}</h3>,
-          em: ({ children }) => <strong className="vl-report-title">{children}</strong>,
-          strong: ({ children }) => <strong className="vl-report-title">{children}</strong>,
-          a: ({ href, children }) => (
-            isHttpUrl(href) ? (
-              <a href={href} target="_blank" rel="noreferrer">
-                {children}
-              </a>
-            ) : <span>{children}</span>
-          ),
-        }}
-      >
-        {linkifyMarkdown(text)}
-      </ReactMarkdown>
-    </div>
-  );
-}
-
-function MatchCard({ match }: { match: GrantMatch }) {
-  const later = match.status === 'later';
-  const href = isHttpUrl(match.scheme.href) ? match.scheme.href : null;
-  return (
-    <article className={`rounded-2xl border px-5 py-5 flex flex-col ${later ? 'border-white/10 bg-transparent' : 'border-white/15 bg-white/[0.03]'}`}>
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-[10px] font-mono uppercase tracking-[0.2em] text-white/30">{match.scheme.provider}</p>
-          <h3 className="mt-1 text-lg font-semibold tracking-tight">{match.scheme.name}</h3>
-        </div>
-        <span className={`text-[10px] font-mono uppercase tracking-widest border rounded-md px-2 py-1 ${later ? 'text-white/40 border-white/15' : 'text-white border-white/30'}`}>
-          {later ? 'Later' : match.scheme.kind === 'step' ? 'Do first' : 'Apply'}
-        </span>
-      </div>
-      {match.scheme.summary && <p className="mt-2 text-sm text-white/55 leading-relaxed">{match.scheme.summary}</p>}
-      {match.why && <p className="mt-2 text-sm text-white/40 leading-relaxed">{match.why}</p>}
-      {href ? (
-        <a href={href} target="_blank" rel="noreferrer" className={`mt-5 inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors ${later ? 'border border-white/20 text-white hover:bg-white/5' : 'bg-white text-black hover:bg-white/90'}`}>
-          {later ? 'Read the official page' : 'Apply on the official site'} <ArrowUpRight size={14} />
-        </a>
-      ) : (
-        <p className="mt-5 text-xs text-white/30">No apply link came back for this one. Check the write-up below.</p>
-      )}
-    </article>
   );
 }
 

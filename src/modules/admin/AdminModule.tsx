@@ -1,18 +1,24 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../auth/useAuth';
 import ToolChrome from '../ToolChrome';
+import { VentureTheme } from '../venture/theme';
+import AdminAccount from './AdminAccount';
+import { OPS_DENY_URL } from './opsPath';
 import {
   amIAdmin,
   deleteAccount,
   deleteCode,
   listAccounts,
   listCodes,
+  loadOverview,
   saveCode,
   setBanned,
   setGodMode,
   setRole,
   setSlots,
-  type AdminAccount,
+  type AdminAccount as Account,
+  type AdminActivity,
+  type AdminOverview,
   type SlotCode,
 } from './adminApi';
 
@@ -23,11 +29,12 @@ interface SlotDraft {
   grantsUsed: string;
 }
 
-type Pane = 'people' | 'codes';
+type Pane = 'desk' | 'people' | 'codes';
+type Filter = 'all' | 'staff' | 'suspended' | 'unlimited';
 
 const emptyCode = { code: '', module: 'any' as SlotCode['module'], slots: '10', max: '1' };
 
-function draftFrom(account: AdminAccount): SlotDraft {
+function draftFrom(account: Account): SlotDraft {
   return {
     ideaExtra: String(account.idea_extra),
     ideaUsed: String(account.idea_used),
@@ -41,7 +48,7 @@ function whole(value: string) {
   return Number(value.trim());
 }
 
-function label(account: AdminAccount) {
+function label(account: Account) {
   return account.username ? `@${account.username}` : account.email || 'No name';
 }
 
@@ -50,57 +57,74 @@ function toolLeft(used: number, free: number, extra: number, unlimited: boolean)
   return String(Math.max(0, free + extra - used));
 }
 
+function when(value: string) {
+  return new Date(value).toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 export default function AdminModule() {
-  const { user, displayName, signOut } = useAuth();
+  const { user, displayName, signOut, loading } = useAuth();
   const [allowed, setAllowed] = useState<boolean | null>(null);
-  const [setup, setSetup] = useState('');
-  const [pane, setPane] = useState<Pane>('people');
+  const [pane, setPane] = useState<Pane>('desk');
+  const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
-  const [accounts, setAccounts] = useState<AdminAccount[] | null>(null);
+  const [accounts, setAccounts] = useState<Account[] | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, SlotDraft>>({});
   const [codes, setCodes] = useState<SlotCode[] | null>(null);
+  const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [codeForm, setCodeForm] = useState(emptyCode);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
 
   useEffect(() => {
-    document.title = 'Admin · Productica';
+    document.title = 'Foundry · Productica';
     const lenis = (window as unknown as { lenis?: { stop: () => void; start: () => void } }).lenis;
     lenis?.stop();
     return () => lenis?.start();
   }, []);
 
   const load = useCallback(async (search: string) => {
-    const [people, saved] = await Promise.all([listAccounts(search), listCodes()]);
+    const [people, saved, desk] = await Promise.all([
+      listAccounts(search),
+      listCodes(),
+      loadOverview().catch(() => null),
+    ]);
     setAccounts(people);
     setCodes(saved);
+    if (desk) setOverview(desk);
     setDrafts({});
     setPicked(current => (current && people.some(person => person.id === current) ? current : people[0]?.id ?? null));
   }, []);
 
   useEffect(() => {
+    if (loading) return;
     let alive = true;
     void amIAdmin()
       .then(async ok => {
         if (!alive) return;
-        setAllowed(ok);
-        if (!ok) return;
+        if (!ok) {
+          window.location.replace(OPS_DENY_URL);
+          return;
+        }
+        setAllowed(true);
         try {
           await load('');
         } catch (e) {
           if (alive) setError((e as Error).message);
         }
       })
-      .catch(e => {
-        if (!alive) return;
-        setAllowed(false);
-        setSetup((e as Error).message);
+      .catch(() => {
+        if (alive) window.location.replace(OPS_DENY_URL);
       });
     return () => {
       alive = false;
     };
-  }, [load]);
+  }, [load, loading]);
 
   const run = async (key: string, job: () => Promise<void>) => {
     setBusy(key);
@@ -115,9 +139,17 @@ export default function AdminModule() {
     }
   };
 
-  const selected = accounts?.find(account => account.id === picked) ?? null;
+  const visible = useMemo(() => {
+    const list = accounts ?? [];
+    if (filter === 'staff') return list.filter(a => a.role === 'admin');
+    if (filter === 'suspended') return list.filter(a => a.banned);
+    if (filter === 'unlimited') return list.filter(a => a.god_mode);
+    return list;
+  }, [accounts, filter]);
 
-  const saveSlots = (account: AdminAccount) => {
+  const selected = visible.find(account => account.id === picked) ?? visible[0] ?? null;
+
+  const saveSlots = (account: Account) => {
     const draft = drafts[account.id] ?? draftFrom(account);
     const ideaExtra = whole(draft.ideaExtra);
     const ideaUsed = whole(draft.ideaUsed);
@@ -133,46 +165,54 @@ export default function AdminModule() {
     });
   };
 
-  if (allowed === null) {
-    return (
-      <div className="vl-admin">
-        <ToolChrome admin active="idea" account={displayName} onSignOut={() => void signOut()} />
-        <p className="vl-admin__status">Checking admin access…</p>
-      </div>
-    );
-  }
+  const openPerson = (id: string) => {
+    setPicked(id);
+    setPane('people');
+  };
 
-  if (!allowed) {
+  if (allowed !== true) {
     return (
-      <div className="vl-admin">
-        <ToolChrome admin active="idea" account={displayName} onSignOut={() => void signOut()} />
-        <main className="vl-admin__workspace">
-          <h1>Admin</h1>
-          <p className="vl-admin__lead">
-            {setup || 'This page is only for accounts with the admin role. Ask someone who already has it, or set your role from the Supabase SQL editor.'}
-          </p>
-        </main>
-      </div>
+      <VentureTheme>
+        <div className="vl-admin">
+          <p className="vl-admin__status">Checking access…</p>
+        </div>
+      </VentureTheme>
     );
   }
 
   return (
+    <VentureTheme>
     <div className="vl-admin">
       <ToolChrome admin active="idea" account={displayName} onSignOut={() => void signOut()} />
-      <main className="vl-admin__workspace">
+      <main className="vl-admin__workspace vl-desk">
         <div className="vl-admin__bar">
-          <div className="vl-admin__tabs" role="tablist" aria-label="Admin">
-            <button type="button" role="tab" aria-selected={pane === 'people'} className={pane === 'people' ? 'is-on' : ''} onClick={() => setPane('people')}>
-              People{accounts ? ` ${accounts.length}` : ''}
-            </button>
-            <button type="button" role="tab" aria-selected={pane === 'codes'} className={pane === 'codes' ? 'is-on' : ''} onClick={() => setPane('codes')}>
-              Codes{codes ? ` ${codes.length}` : ''}
-            </button>
+          <div>
+            <p className="vl-desk-kicker">Foundry</p>
+            <div className="vl-admin__tabs" role="tablist" aria-label="Foundry">
+              <button type="button" role="tab" aria-selected={pane === 'desk'} className={pane === 'desk' ? 'is-on' : ''} onClick={() => setPane('desk')}>
+                Desk
+              </button>
+              <button type="button" role="tab" aria-selected={pane === 'people'} className={pane === 'people' ? 'is-on' : ''} onClick={() => setPane('people')}>
+                People{accounts ? ` ${accounts.length}` : ''}
+              </button>
+              <button type="button" role="tab" aria-selected={pane === 'codes'} className={pane === 'codes' ? 'is-on' : ''} onClick={() => setPane('codes')}>
+                Codes{codes ? ` ${codes.length}` : ''}
+              </button>
+            </div>
           </div>
           {error && <p className="vl-admin__error" role="alert">{error}</p>}
         </div>
 
-        {pane === 'people' ? (
+        {pane === 'desk' && (
+          <Overview
+            overview={overview}
+            onOpenPerson={openPerson}
+            onOpenCodes={() => setPane('codes')}
+            onOpenPeople={() => setPane('people')}
+          />
+        )}
+
+        {pane === 'people' && (
           <div className="vl-admin__panes">
             <section className="vl-admin__list" aria-label="Accounts">
               <form
@@ -190,13 +230,25 @@ export default function AdminModule() {
                 />
                 <button type="submit" disabled={busy === 'search'}>Search</button>
               </form>
+              <div className="vl-desk-filters">
+                {([
+                  ['all', 'All'],
+                  ['staff', 'Staff'],
+                  ['suspended', 'Suspended'],
+                  ['unlimited', 'Unlimited'],
+                ] as const).map(([id, name]) => (
+                  <button key={id} type="button" className={filter === id ? 'is-on' : ''} onClick={() => setFilter(id)}>
+                    {name}
+                  </button>
+                ))}
+              </div>
               {accounts === null ? (
                 <p className="vl-admin__empty">Loading accounts…</p>
-              ) : accounts.length === 0 ? (
+              ) : visible.length === 0 ? (
                 <p className="vl-admin__empty">No accounts match that search.</p>
               ) : (
                 <ul data-lenis-prevent>
-                  {accounts.map(account => (
+                  {visible.map(account => (
                     <li key={account.id}>
                       <button
                         type="button"
@@ -206,14 +258,15 @@ export default function AdminModule() {
                         <strong>{label(account)}</strong>
                         <span>
                           {account.email || 'No email'}
-                          {account.role === 'admin' ? ' · Admin' : ''}
+                          {account.role === 'admin' ? ' · Staff' : ''}
                           {account.god_mode ? ' · Unlimited' : ''}
-                          {account.banned ? ' · Banned' : ''}
+                          {account.banned ? ' · Suspended' : ''}
                         </span>
                         <em>
                           V {toolLeft(account.idea_used, account.idea_free, account.idea_extra, account.god_mode)}
                           {' · '}
                           G {toolLeft(account.grants_used, account.grants_free, account.grants_extra, account.god_mode)}
+                          {typeof account.idea_count === 'number' ? ` · ${account.idea_count} reports` : ''}
                         </em>
                       </button>
                     </li>
@@ -224,7 +277,8 @@ export default function AdminModule() {
 
             <section className="vl-admin__detail" aria-label="Selected account" data-lenis-prevent>
               {selected ? (
-                <AccountDetail
+                <AdminAccount
+                  key={selected.id}
                   account={selected}
                   draft={drafts[selected.id] ?? draftFrom(selected)}
                   mine={selected.id === user?.id}
@@ -236,7 +290,7 @@ export default function AdminModule() {
                   onBan={() => void run(`ban:${selected.id}`, () => setBanned(selected.id, !selected.banned))}
                   onDelete={() => {
                     const name = selected.email || selected.username || 'this account';
-                    if (!window.confirm(`Delete ${name}? Their reports and slots go with them.`)) return;
+                    if (!window.confirm(`Delete ${name}? Their reports, matches, and slots go with them.`)) return;
                     void run(`del:${selected.id}`, () => deleteAccount(selected.id));
                   }}
                 />
@@ -245,7 +299,9 @@ export default function AdminModule() {
               )}
             </section>
           </div>
-        ) : (
+        )}
+
+        {pane === 'codes' && (
           <section className="vl-admin__codes" aria-label="Codes">
             <form
               className="vl-admin__code-form"
@@ -324,110 +380,82 @@ export default function AdminModule() {
         )}
       </main>
     </div>
+    </VentureTheme>
   );
 }
 
-function AccountDetail({
-  account,
-  draft,
-  mine,
-  busy,
-  onDraft,
-  onSave,
-  onGod,
-  onRole,
-  onBan,
-  onDelete,
+function Overview({
+  overview,
+  onOpenPerson,
+  onOpenPeople,
+  onOpenCodes,
 }: {
-  account: AdminAccount;
-  draft: SlotDraft;
-  mine: boolean;
-  busy: string;
-  onDraft: (next: Partial<SlotDraft>) => void;
-  onSave: () => void;
-  onGod: () => void;
-  onRole: () => void;
-  onBan: () => void;
-  onDelete: () => void;
+  overview: AdminOverview | null;
+  onOpenPerson: (id: string) => void;
+  onOpenPeople: () => void;
+  onOpenCodes: () => void;
 }) {
-  return (
-    <>
-      <header>
-        <h1>{label(account)}</h1>
-        <p>{[account.email, account.phone].filter(Boolean).join(' · ') || 'No contact details'}</p>
-      </header>
-      <div className="vl-admin__slot-grid">
-        <SlotFields
-          title="Validate"
-          used={draft.ideaUsed}
-          extra={draft.ideaExtra}
-          free={account.idea_free}
-          onUsed={value => onDraft({ ideaUsed: value })}
-          onExtra={value => onDraft({ ideaExtra: value })}
-        />
-        <SlotFields
-          title="Grants"
-          used={draft.grantsUsed}
-          extra={draft.grantsExtra}
-          free={account.grants_free}
-          onUsed={value => onDraft({ grantsUsed: value })}
-          onExtra={value => onDraft({ grantsExtra: value })}
-        />
+  if (!overview) {
+    return (
+      <div className="vl-desk-board">
+        <p className="vl-admin__empty">
+          Desk numbers need the Foundry SQL. Run <code>supabase/migrations/0011_admin_foundry.sql</code> in the Supabase editor, then refresh.
+        </p>
       </div>
-      <div className="vl-admin__actions">
-        <button type="button" className="vl-admin__btn is-solid" disabled={Boolean(busy)} onClick={onSave}>
-          {busy === `slots:${account.id}` ? 'Saving…' : 'Save slots'}
-        </button>
-        <button type="button" className={`vl-admin__btn${account.god_mode ? ' is-on' : ''}`} disabled={Boolean(busy)} onClick={onGod}>
-          {account.god_mode ? 'Unlimited on' : 'Unlimited'}
-        </button>
-        <button
-          type="button"
-          className={`vl-admin__btn${account.role === 'admin' ? ' is-on' : ''}`}
-          disabled={Boolean(busy) || (mine && account.role === 'admin')}
-          onClick={onRole}
-        >
-          {account.role === 'admin' ? 'Admin' : 'Make admin'}
-        </button>
-        <button type="button" className={`vl-admin__btn${account.banned ? ' is-danger' : ''}`} disabled={Boolean(busy) || mine} onClick={onBan}>
-          {account.banned ? 'Banned' : 'Ban'}
-        </button>
-        <button type="button" className="vl-admin__btn is-danger" disabled={Boolean(busy) || mine} onClick={onDelete}>
-          Delete
-        </button>
-      </div>
-      {account.god_mode && <p className="vl-admin__hint">Unlimited ignores the slot numbers. They still record how many runs this account has used.</p>}
-    </>
-  );
-}
+    );
+  }
 
-function SlotFields({
-  title,
-  used,
-  extra,
-  free,
-  onUsed,
-  onExtra,
-}: {
-  title: string;
-  used: string;
-  extra: string;
-  free: number;
-  onUsed: (value: string) => void;
-  onExtra: (value: string) => void;
-}) {
+  const cards: { label: string; value: number; note: string; onClick?: () => void }[] = [
+    { label: 'People', value: overview.people, note: `${overview.admins} staff · ${overview.banned} suspended`, onClick: onOpenPeople },
+    { label: 'Validations', value: overview.validations, note: `${overview.validations_done} finished` },
+    { label: 'Grant matches', value: overview.grants, note: 'Saved shortlists' },
+    { label: 'Paid orders', value: overview.paid_orders, note: `${overview.codes_active} live codes`, onClick: onOpenCodes },
+  ];
+
   return (
-    <div className="vl-admin__slots">
-      <strong>{title}</strong>
-      <label>
-        Used
-        <input value={used} inputMode="numeric" onChange={event => onUsed(event.target.value)} />
-      </label>
-      <label>
-        Added
-        <input value={extra} inputMode="numeric" onChange={event => onExtra(event.target.value)} />
-      </label>
-      <span>{free} included</span>
+    <div className="vl-desk-board">
+      <ul className="vl-desk-stats">
+        {cards.map(card => (
+          <li key={card.label}>
+            {card.onClick ? (
+              <button type="button" onClick={card.onClick}>
+                <span>{card.label}</span>
+                <strong>{card.value}</strong>
+                <em>{card.note}</em>
+              </button>
+            ) : (
+              <div>
+                <span>{card.label}</span>
+                <strong>{card.value}</strong>
+                <em>{card.note}</em>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      <section className="vl-desk-activity">
+        <h2>Latest work</h2>
+        {overview.recent.length === 0 ? (
+          <p className="vl-admin__empty">Nothing has been run yet.</p>
+        ) : (
+          <ul>
+            {overview.recent.map((row: AdminActivity) => (
+              <li key={`${row.kind}-${row.id}`}>
+                <button type="button" onClick={() => onOpenPerson(row.user_id)}>
+                  <strong>{row.label || (row.kind === 'idea' ? 'Validation' : 'Grant match')}</strong>
+                  <span>
+                    {row.kind === 'idea' ? 'Validation' : 'Grants'}
+                    {row.status && row.status !== 'done' ? ` · ${row.status}` : ''}
+                    {' · '}
+                    {row.username ? `@${row.username}` : row.email || 'Unknown account'}
+                  </span>
+                  <em>{when(row.created_at)}</em>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

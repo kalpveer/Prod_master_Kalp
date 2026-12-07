@@ -1,16 +1,32 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from './useAuth';
 import LoginScreen from './LoginScreen';
 import ToolLanding from '../modules/ToolLanding';
 import { landingCopy } from '../modules/venture/landingCopy';
-import { markWorkspaceOpen, shouldSkipLanding, type VentureTool } from '../modules/venture/landingGate';
+import {
+  markWorkspaceOpen,
+  shouldOpenWorkspace,
+  VENTURE_LANDING_SYNC,
+  type VentureTool,
+} from '../modules/venture/landingGate';
 import { VentureTheme } from '../modules/venture/theme';
 
 // Landing stays up for signed-in people too. Entering the tool, or a direct report link, leaves it.
 export default function AuthGate({ title, landing, children }: { title: string; landing?: VentureTool; children: ReactNode }) {
   const { configured, loading, session, passwordRecovery } = useAuth();
-  const [askedToEnter, setAskedToEnter] = useState(() => !landing || shouldSkipLanding(landing));
+  const [askedToEnter, setAskedToEnter] = useState(() => !landing || shouldOpenWorkspace(landing));
   const showLanding = Boolean(landing) && !askedToEnter && !passwordRecovery;
+
+  useEffect(() => {
+    if (!landing) return;
+    const sync = () => setAskedToEnter(shouldOpenWorkspace(landing));
+    window.addEventListener('popstate', sync);
+    window.addEventListener(VENTURE_LANDING_SYNC, sync);
+    return () => {
+      window.removeEventListener('popstate', sync);
+      window.removeEventListener(VENTURE_LANDING_SYNC, sync);
+    };
+  }, [landing]);
 
   const enter = () => {
     markWorkspaceOpen();

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, LogOut, Moon, Plus, Sun } from 'lucide-react';
-import type { VentureTool } from './venture/landingGate';
+import { OPS_PATH } from './admin/opsPath';
+import { clearLandingSeen, VENTURE_LANDING_SYNC, type VentureTool } from './venture/landingGate';
 import ProducticaLogo from './venture/ProducticaLogo';
 import ToolSwitch from './venture/ToolSwitch';
 import SlotDialog from './venture/SlotDialog';
@@ -41,10 +42,16 @@ export default function ToolChrome({ active, account, onSignOut, admin }: Props)
   const who = account?.trim() || 'Account';
   const initial = (who.match(/[A-Za-z0-9]/) || ['A'])[0].toUpperCase();
 
+  const landingHref = active === 'grants' ? '/grants' : '/idea';
+  const backToLanding = () => {
+    clearLandingSeen(active);
+    window.dispatchEvent(new Event(VENTURE_LANDING_SYNC));
+  };
+
   return (
     <header className="vl-chrome">
       <div className="vl-chrome__bar">
-        <ProducticaLogo />
+        <ProducticaLogo href={admin ? '/' : landingHref} onClick={admin ? undefined : backToLanding} />
         <ToolSwitch active={active} idle={admin} />
         <div className="vl-chrome__end">
           {!admin && (
@@ -68,8 +75,8 @@ export default function ToolChrome({ active, account, onSignOut, admin }: Props)
             {open && (
               <div className="vl-account__menu" role="menu">
                 {isAdmin && (
-                  <a role="menuitem" href="/admin" onClick={() => setOpen(false)}>
-                    Admin
+                  <a role="menuitem" href={OPS_PATH} onClick={() => setOpen(false)}>
+                    Foundry
                   </a>
                 )}
                 <button type="button" role="menuitem" onClick={() => { toggle(); setOpen(false); }}>

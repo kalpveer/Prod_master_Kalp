@@ -11,6 +11,7 @@ import Blogs from './pages/Blogs';
 import AudiencePage from './pages/AudiencePage';
 import ComingSoon from './pages/ComingSoon';
 import { findModule } from './modules/registry';
+import { plainLandingTool } from './modules/venture/landingGate';
 import PricingPage from './pages/PricingPage';
 import { audienceData, type AudienceSegment } from './data/audienceData';
 
@@ -169,7 +170,8 @@ function App() {
         e.preventDefault();
         const fromTool = currentPath === '/idea' || currentPath.startsWith('/idea/') || currentPath === '/grants' || currentPath.startsWith('/grants/');
         const intoSaved = url.searchParams.has('r') || url.searchParams.has('idea') || url.searchParams.get('from') === 'grants';
-        if (fromTool || intoSaved) {
+        const backToLanding = plainLandingTool(path, url.search, hash);
+        if ((fromTool || intoSaved) && !backToLanding) {
           try {
             sessionStorage.setItem('productica.venturelab.entered.idea', '1');
             sessionStorage.setItem('productica.venturelab.entered.grants', '1');

@@ -1,23 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import {
-  beginSlotPurchase,
-  confirmCheckoutPayment,
-  finishRazorpayPurchase,
-  formatInr,
-  listSlotPacks,
   notifySlotsChanged,
   OPEN_SLOTS,
   openSlotDialog,
   redeemSlotCode,
-  type CheckoutStart,
   type SlotModule,
-  type SlotPack,
 } from './slots';
 
-const COPY: Record<SlotModule, { noun: string; nouns: string }> = {
-  idea: { noun: 'validation', nouns: 'validations' },
-  grants: { noun: 'grant match', nouns: 'grant matches' },
+const COPY: Record<SlotModule, { noun: string; nouns: string; title: string }> = {
+  idea: { noun: 'validation', nouns: 'validations', title: 'Add validations' },
+  grants: { noun: 'grant match', nouns: 'grant matches', title: 'Add grant matches' },
 };
 
 export function SlotPlus() {
@@ -31,12 +24,6 @@ export function SlotPlus() {
 export default function SlotDialog({ module }: { module: SlotModule }) {
   const copy = COPY[module];
   const [open, setOpen] = useState(false);
-  const [packs, setPacks] = useState<SlotPack[]>([]);
-  const [pack, setPack] = useState<SlotPack | null>(null);
-  const [order, setOrder] = useState<CheckoutStart | null>(null);
-  const [method, setMethod] = useState<'upi' | 'card'>('upi');
-  const [upi, setUpi] = useState('');
-  const [card, setCard] = useState({ number: '', name: '', expiry: '', cvv: '' });
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -45,12 +32,9 @@ export default function SlotDialog({ module }: { module: SlotModule }) {
   const close = () => {
     if (busy) return;
     setOpen(false);
-    setPack(null);
-    setOrder(null);
     setError('');
     setDone('');
-    setUpi('');
-    setCard({ number: '', name: '', expiry: '', cvv: '' });
+    setCode('');
   };
 
   useEffect(() => {
@@ -65,10 +49,6 @@ export default function SlotDialog({ module }: { module: SlotModule }) {
 
   useEffect(() => {
     if (!open) return;
-    let alive = true;
-    void listSlotPacks(module).then(rows => {
-      if (alive) setPacks(rows);
-    });
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') close();
     };
@@ -76,59 +56,10 @@ export default function SlotDialog({ module }: { module: SlotModule }) {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      alive = false;
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
     };
-  }, [open, module]);
-
-  const choose = async (next: SlotPack) => {
-    setBusy(true);
-    setError('');
-    setDone('');
-    setPack(next);
-    try {
-      const start = await beginSlotPurchase(module, next.id);
-      if (start.mode === 'razorpay') {
-        await finishRazorpayPurchase(start);
-        setDone(`${next.slots} ${next.slots === 1 ? 'slot' : 'slots'} added.`);
-        notifySlotsChanged();
-        setPack(null);
-      } else {
-        setOrder(start);
-        setMethod('upi');
-      }
-    } catch (e) {
-      setError((e as Error).message);
-      setPack(null);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const pay = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!order?.orderId || !pack || busy) return;
-    const problem = method === 'upi' ? upiProblem(upi) : cardProblem(card);
-    if (problem) {
-      setError(problem);
-      return;
-    }
-    setBusy(true);
-    setError('');
-    try {
-      await new Promise(resolve => window.setTimeout(resolve, 700));
-      await confirmCheckoutPayment(order.orderId);
-      setDone(`${pack.slots} ${pack.slots === 1 ? 'slot' : 'slots'} added.`);
-      notifySlotsChanged();
-      setOrder(null);
-      setPack(null);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
+  }, [open]);
 
   const redeem = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -160,11 +91,9 @@ export default function SlotDialog({ module }: { module: SlotModule }) {
       >
         <div className="vl-pay__head">
           <div>
-            <h2 id="slot-dialog-title">{order ? 'Pay' : module === 'idea' ? 'Add validations' : 'Add grant matches'}</h2>
+            <h2 id="slot-dialog-title">{copy.title}</h2>
             <p className="vl-pay__sub">
-              {order
-                ? `${pack?.slots} ${pack?.slots === 1 ? copy.noun : copy.nouns} on this tool.`
-                : `These stay on ${module === 'idea' ? 'Validate' : 'Grants'}.`}
+              These stay on {module === 'idea' ? 'Validate' : 'Grants'}. Redeem a code to add more.
             </p>
           </div>
           <button type="button" className="vl-pay__close" aria-label="Close" onClick={close}>
@@ -179,117 +108,37 @@ export default function SlotDialog({ module }: { module: SlotModule }) {
             <p>{done}</p>
             <button type="button" className="vl-pay__submit" onClick={close}>Done</button>
           </div>
-        ) : order && pack ? (
-          <form className="vl-pay__form" onSubmit={pay}>
-            <p className="vl-pay__amount">{formatInr(order.amountPaise || pack.amountPaise)}</p>
-            <div className="vl-pay__methods" role="tablist" aria-label="Payment method">
-              <button type="button" role="tab" aria-selected={method === 'upi'} className={method === 'upi' ? 'is-on' : ''} onClick={() => setMethod('upi')}>UPI</button>
-              <button type="button" role="tab" aria-selected={method === 'card'} className={method === 'card' ? 'is-on' : ''} onClick={() => setMethod('card')}>Card</button>
-            </div>
-            {method === 'upi' ? (
-              <label className="vl-pay__field">
-                <span>UPI ID</span>
-                <input value={upi} onChange={e => setUpi(e.target.value)} autoComplete="off" placeholder="name@upi" inputMode="email" />
-              </label>
-            ) : (
-              <>
-                <label className="vl-pay__field">
-                  <span>Card number</span>
-                  <input value={card.number} onChange={e => setCard(c => ({ ...c, number: e.target.value }))} inputMode="numeric" autoComplete="cc-number" placeholder="1234 5678 9012 3456" />
-                </label>
-                <label className="vl-pay__field">
-                  <span>Name on card</span>
-                  <input value={card.name} onChange={e => setCard(c => ({ ...c, name: e.target.value }))} autoComplete="cc-name" placeholder="Name" />
-                </label>
-                <div className="vl-pay__split">
-                  <label className="vl-pay__field">
-                    <span>Expiry</span>
-                    <input value={card.expiry} onChange={e => setCard(c => ({ ...c, expiry: e.target.value }))} autoComplete="cc-exp" placeholder="MM/YY" />
-                  </label>
-                  <label className="vl-pay__field">
-                    <span>CVV</span>
-                    <input value={card.cvv} onChange={e => setCard(c => ({ ...c, cvv: e.target.value }))} inputMode="numeric" autoComplete="cc-csc" placeholder="123" />
-                  </label>
-                </div>
-              </>
-            )}
-            <div className="vl-pay__actions">
-              <button type="button" className="vl-pay__back" disabled={busy} onClick={() => { setOrder(null); setPack(null); setError(''); }}>Back</button>
-              <button type="submit" className="vl-pay__submit" disabled={busy}>
-                {busy ? 'Processing…' : `Pay ${formatInr(order.amountPaise || pack.amountPaise)}`}
+        ) : (
+          <form className="vl-pay__redeem" onSubmit={redeem}>
+            <div className="vl-pay__redeem-row">
+              <input
+                value={code}
+                onChange={e => setCode(e.target.value)}
+                aria-label="Redemption code"
+                placeholder="Have a code"
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <button type="submit" disabled={busy || code.trim().length < 4}>
+                {busy ? 'Checking…' : 'Redeem'}
               </button>
             </div>
           </form>
-        ) : (
-          <PackBoard packs={packs} busy={busy} pendingId={pack?.id} onChoose={item => void choose(item)} />
         )}
 
-        {!order && !done && (
+        {!done && (
           <>
+            <div className="vl-pay__soon" aria-disabled="true">
+              <p>
+                <strong>UPI</strong>
+                <span>Coming soon</span>
+              </p>
+              <p>Pay with UPI when checkout is live. Codes work today.</p>
+            </div>
             <a className="vl-pay__custom" href="/#contact">Need another number? Contact us</a>
-            <form className="vl-pay__redeem" onSubmit={redeem}>
-              <div className="vl-pay__redeem-row">
-                <input value={code} onChange={e => setCode(e.target.value)} aria-label="Redemption code" placeholder="Have a code" autoComplete="off" spellCheck={false} />
-                <button type="submit" disabled={busy || code.trim().length < 4}>{busy ? 'Checking…' : 'Redeem'}</button>
-              </div>
-            </form>
           </>
         )}
       </div>
     </div>
   );
-}
-
-function PackBoard({ packs, busy, pendingId, onChoose }: { packs: SlotPack[]; busy: boolean; pendingId?: string; onChoose: (pack: SlotPack) => void }) {
-  if (!packs.length) return <p className="vl-pay__sub">Loading prices…</p>;
-  const featured = packs.reduce((best, item) => (item.amountPaise / item.slots < best.amountPaise / best.slots ? item : best));
-  const rest = packs.filter(item => item.id !== featured.id);
-  return (
-    <div className="vl-pay__board">
-      <button type="button" className="vl-pay__feature" disabled={busy} onClick={() => onChoose(featured)}>
-        <span className="vl-pay__count">{featured.slots}</span>
-        <span className="vl-pay__unit">{featured.slots === 1 ? 'slot' : 'slots'}</span>
-        <span className="vl-pay__price">{formatInr(featured.amountPaise)}</span>
-        <span className="vl-pay__each">{eachLabel(featured)}</span>
-        <span className="vl-pay__go">{busy && pendingId === featured.id ? 'Opening…' : 'Continue'}</span>
-      </button>
-      {rest.length > 0 && (
-        <div className="vl-pay__rest">
-          {rest.map(item => (
-            <button key={item.id} type="button" className="vl-pay__alt" disabled={busy} onClick={() => onChoose(item)}>
-              <span>{item.slots} {item.slots === 1 ? 'slot' : 'slots'}</span>
-              <span>
-                <strong>{formatInr(item.amountPaise)}</strong>
-                {item.slots > 1 && <small>{eachLabel(item)}</small>}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function eachLabel(pack: SlotPack) {
-  if (pack.slots <= 1) return 'One run';
-  return `${formatInr(Math.round(pack.amountPaise / pack.slots))} each`;
-}
-
-function upiProblem(value: string) {
-  return /^[\w.\-]{2,}@[a-zA-Z]{2,}$/.test(value.trim()) ? '' : 'Enter a UPI ID like name@upi.';
-}
-
-function cardProblem(card: { number: string; name: string; expiry: string; cvv: string }) {
-  const digits = card.number.replace(/\D/g, '');
-  if (digits.length < 12 || digits.length > 19) return 'Enter the card number.';
-  if (card.name.trim().length < 2) return 'Enter the name on the card.';
-  const match = /^(\d{2})\s*\/\s*(\d{2})$/.exec(card.expiry.trim());
-  if (!match) return 'Enter the expiry as MM/YY.';
-  const month = Number(match[1]);
-  const year = 2000 + Number(match[2]);
-  if (month < 1 || month > 12) return 'Enter a valid expiry.';
-  const end = new Date(year, month, 1);
-  if (end <= new Date()) return 'This card has expired.';
-  if (!/^\d{3,4}$/.test(card.cvv.trim())) return 'Enter the CVV.';
-  return '';
 }
