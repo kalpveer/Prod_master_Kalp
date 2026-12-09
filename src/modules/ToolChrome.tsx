@@ -5,6 +5,8 @@ import { clearLandingSeen, VENTURE_LANDING_SYNC, type VentureTool } from './vent
 import ProducticaLogo from './venture/ProducticaLogo';
 import ToolSwitch from './venture/ToolSwitch';
 import SlotDialog from './venture/SlotDialog';
+import SupportPanel from './support/SupportPanel';
+import { openSupportPanel } from './support/openSupport';
 import { openSlotDialog } from './venture/slots';
 import { useVentureTheme } from './venture/theme';
 import { useAuth } from '../auth/useAuth';
@@ -49,6 +51,7 @@ export default function ToolChrome({ active, account, onSignOut, admin }: Props)
   };
 
   return (
+    <>
     <header className="vl-chrome">
       <div className="vl-chrome__bar">
         <ProducticaLogo href={admin ? '/' : landingHref} onClick={admin ? undefined : backToLanding} />
@@ -79,6 +82,11 @@ export default function ToolChrome({ active, account, onSignOut, admin }: Props)
                     Foundry
                   </a>
                 )}
+                {!admin && (
+                  <button type="button" role="menuitem" onClick={() => { setOpen(false); openSupportPanel(); }}>
+                    Help
+                  </button>
+                )}
                 <button type="button" role="menuitem" onClick={() => { toggle(); setOpen(false); }}>
                   {theme === 'dark' ? <Sun size={15} aria-hidden /> : <Moon size={15} aria-hidden />}
                   {theme === 'dark' ? 'Light appearance' : 'Dark appearance'}
@@ -92,7 +100,9 @@ export default function ToolChrome({ active, account, onSignOut, admin }: Props)
           </div>
         </div>
       </div>
-      {!admin && <SlotDialog module={active} />}
     </header>
+    {!admin && <SlotDialog module={active} />}
+    {!admin && <SupportPanel tool={active} />}
+    </>
   );
 }

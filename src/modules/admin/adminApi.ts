@@ -33,6 +33,8 @@ export interface AdminOverview {
   grants: number;
   paid_orders: number;
   codes_active: number;
+  support_open: number;
+  support_unread: number;
   recent: AdminActivity[];
 }
 
@@ -161,6 +163,8 @@ export async function loadOverview() {
     grants: Number(raw.grants || 0),
     paid_orders: Number(raw.paid_orders || 0),
     codes_active: Number(raw.codes_active || 0),
+    support_open: Number(raw.support_open || 0),
+    support_unread: Number(raw.support_unread || 0),
     recent: rows<AdminActivity>(raw.recent),
   } satisfies AdminOverview;
 }

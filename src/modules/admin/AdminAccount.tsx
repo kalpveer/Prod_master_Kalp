@@ -9,9 +9,10 @@ import {
   type AdminGrantRun,
   type AdminIdeaReport,
 } from './adminApi';
+import { listStaffThreads, statusLabel, toolLabel, type SupportThread } from '../support/supportApi';
 import { isHttpUrl } from '../grants/linkify';
 
-type Sheet = 'profile' | 'validations' | 'grants' | 'billing';
+type Sheet = 'profile' | 'validations' | 'grants' | 'billing' | 'support';
 
 interface SlotDraft {
   ideaExtra: string;
@@ -31,6 +32,7 @@ interface Props {
   onRole: () => void;
   onBan: () => void;
   onDelete: () => void;
+  onOpenSupport?: (threadId: string) => void;
 }
 
 function when(value?: string | null) {
@@ -76,20 +78,28 @@ export default function AdminAccount({
   onRole,
   onBan,
   onDelete,
+  onOpenSupport,
 }: Props) {
   const [sheet, setSheet] = useState<Sheet>('profile');
   const [record, setRecord] = useState<AdminAccountRecord | null>(null);
   const [loadError, setLoadError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [tickets, setTickets] = useState<SupportThread[] | null>(null);
 
   useEffect(() => {
     let alive = true;
     setLoading(true);
     setLoadError('');
     setRecord(null);
-    void loadAccountRecord(account.id)
-      .then(next => {
-        if (alive) setRecord(next);
+    setTickets(null);
+    void Promise.all([
+      loadAccountRecord(account.id),
+      listStaffThreads('', 'all', account.id).catch(() => [] as SupportThread[]),
+    ])
+      .then(([next, rows]) => {
+        if (!alive) return;
+        setRecord(next);
+        setTickets(rows);
       })
       .catch(e => {
         if (alive) setLoadError((e as Error).message);
@@ -142,7 +152,7 @@ export default function AdminAccount({
       </header>
 
       <div className="vl-desk-sheets" role="tablist" aria-label="Account">
-        {(['profile', 'validations', 'grants', 'billing'] as const).map(id => (
+        {(['profile', 'validations', 'grants', 'billing', 'support'] as const).map(id => (
           <button
             key={id}
             type="button"
@@ -151,7 +161,11 @@ export default function AdminAccount({
             className={sheet === id ? 'is-on' : ''}
             onClick={() => setSheet(id)}
           >
-            {id === 'profile' ? 'Account' : id === 'validations' ? `Validations ${reports.length || account.idea_count || ''}` : id === 'grants' ? `Grants ${grants.length || account.grant_count || ''}` : 'Billing'}
+            {id === 'profile' ? 'Account'
+              : id === 'validations' ? `Validations ${reports.length || account.idea_count || ''}`
+              : id === 'grants' ? `Grants ${grants.length || account.grant_count || ''}`
+              : id === 'support' ? `Support ${tickets?.length ? tickets.length : ''}`
+              : 'Billing'}
           </button>
         ))}
       </div>
@@ -259,6 +273,32 @@ export default function AdminAccount({
           {loading ? <p className="vl-admin__empty">Loading grant matches…</p> : loadError ? <p className="vl-admin__error">{loadError}</p> : grants.length === 0 ? (
             <p className="vl-admin__empty">No grant matches on this account.</p>
           ) : grants.map(run => <GrantCard key={run.id} run={run} />)}
+        </section>
+      )}
+
+      {sheet === 'support' && (
+        <section className="vl-desk-sheet">
+          {tickets === null ? (
+            <p className="vl-admin__empty">Loading conversations…</p>
+          ) : tickets.length === 0 ? (
+            <p className="vl-admin__empty">No support conversations on this account.</p>
+          ) : (
+            <ul className="vl-desk-table">
+              {tickets.map(thread => (
+                <li key={thread.id}>
+                  <strong>{statusLabel(thread.status)}</strong>
+                  <span>{toolLabel(thread.tool)} · {thread.subject}</span>
+                  {onOpenSupport ? (
+                    <button type="button" className="vl-admin__btn" onClick={() => onOpenSupport(thread.id)}>
+                      Open
+                    </button>
+                  ) : (
+                    <em>{when(thread.last_message_at)}</em>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
 

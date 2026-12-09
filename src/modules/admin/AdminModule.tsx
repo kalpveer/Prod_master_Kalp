@@ -3,6 +3,7 @@ import { useAuth } from '../../auth/useAuth';
 import ToolChrome from '../ToolChrome';
 import { VentureTheme } from '../venture/theme';
 import AdminAccount from './AdminAccount';
+import AdminSupport from './AdminSupport';
 import { OPS_DENY_URL } from './opsPath';
 import {
   amIAdmin,
@@ -29,7 +30,7 @@ interface SlotDraft {
   grantsUsed: string;
 }
 
-type Pane = 'desk' | 'people' | 'codes';
+type Pane = 'desk' | 'people' | 'codes' | 'support';
 type Filter = 'all' | 'staff' | 'suspended' | 'unlimited';
 
 const emptyCode = { code: '', module: 'any' as SlotCode['module'], slots: '10', max: '1' };
@@ -78,6 +79,7 @@ export default function AdminModule() {
   const [codes, setCodes] = useState<SlotCode[] | null>(null);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [codeForm, setCodeForm] = useState(emptyCode);
+  const [supportFocus, setSupportFocus] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState('');
 
@@ -126,6 +128,14 @@ export default function AdminModule() {
     };
   }, [load, loading]);
 
+  useEffect(() => {
+    if (allowed !== true) return;
+    const tick = window.setInterval(() => {
+      void loadOverview().then(setOverview).catch(() => undefined);
+    }, 15000);
+    return () => window.clearInterval(tick);
+  }, [allowed]);
+
   const run = async (key: string, job: () => Promise<void>) => {
     setBusy(key);
     setError('');
@@ -170,6 +180,11 @@ export default function AdminModule() {
     setPane('people');
   };
 
+  const openSupport = (threadId?: string) => {
+    setSupportFocus(threadId || null);
+    setPane('support');
+  };
+
   if (allowed !== true) {
     return (
       <VentureTheme>
@@ -195,6 +210,9 @@ export default function AdminModule() {
               <button type="button" role="tab" aria-selected={pane === 'people'} className={pane === 'people' ? 'is-on' : ''} onClick={() => setPane('people')}>
                 People{accounts ? ` ${accounts.length}` : ''}
               </button>
+              <button type="button" role="tab" aria-selected={pane === 'support'} className={pane === 'support' ? 'is-on' : ''} onClick={() => openSupport()}>
+                Support{overview?.support_unread ? ` ${overview.support_unread}` : ''}
+              </button>
               <button type="button" role="tab" aria-selected={pane === 'codes'} className={pane === 'codes' ? 'is-on' : ''} onClick={() => setPane('codes')}>
                 Codes{codes ? ` ${codes.length}` : ''}
               </button>
@@ -209,6 +227,15 @@ export default function AdminModule() {
             onOpenPerson={openPerson}
             onOpenCodes={() => setPane('codes')}
             onOpenPeople={() => setPane('people')}
+            onOpenSupport={() => openSupport()}
+          />
+        )}
+
+        {pane === 'support' && (
+          <AdminSupport
+            onOpenPerson={openPerson}
+            focusId={supportFocus}
+            onInboxChange={() => { void loadOverview().then(setOverview).catch(() => undefined); }}
           />
         )}
 
@@ -293,6 +320,7 @@ export default function AdminModule() {
                     if (!window.confirm(`Delete ${name}? Their reports, matches, and slots go with them.`)) return;
                     void run(`del:${selected.id}`, () => deleteAccount(selected.id));
                   }}
+                  onOpenSupport={openSupport}
                 />
               ) : (
                 <p className="vl-admin__empty">Pick an account.</p>
@@ -389,11 +417,13 @@ function Overview({
   onOpenPerson,
   onOpenPeople,
   onOpenCodes,
+  onOpenSupport,
 }: {
   overview: AdminOverview | null;
   onOpenPerson: (id: string) => void;
   onOpenPeople: () => void;
   onOpenCodes: () => void;
+  onOpenSupport: () => void;
 }) {
   if (!overview) {
     return (
@@ -410,6 +440,7 @@ function Overview({
     { label: 'Validations', value: overview.validations, note: `${overview.validations_done} finished` },
     { label: 'Grant matches', value: overview.grants, note: 'Saved shortlists' },
     { label: 'Paid orders', value: overview.paid_orders, note: `${overview.codes_active} live codes`, onClick: onOpenCodes },
+    { label: 'Support', value: overview.support_unread, note: `${overview.support_open} waiting on staff`, onClick: onOpenSupport },
   ];
 
   return (
