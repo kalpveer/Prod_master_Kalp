@@ -9,18 +9,18 @@ import NoiseOverlay from '../components/NoiseOverlay';
 
 import ScrollStory from '../components/ScrollStory';
 import ReactiveTypography from '../components/ReactiveTypography';
-import IdeaFlow from '../components/IdeaFlow';
+import ProductSuite from '../components/ProductSuite';
 import AgenticPlatform from '../components/AgenticPlatform';
 import WhyChooseProductica from '../components/WhyChooseProductica';
 
 import SocialProof from '../components/SocialProof';
 
-import Pricing from '../components/Pricing';
 import Testimony from '../components/Testimony';
 import Modules from '../components/Modules';
 import Contact from '../components/Contact';
 import Footer from '../components/Footer';
 import EcosystemDifference from '../components/EcosystemDifference';
+import ProductAnnouncement from '../components/ProductAnnouncement';
 
 export default function Home() {
   const [loading, setLoading] = useState(() => !sessionStorage.getItem('preloaderDone'));
@@ -38,6 +38,7 @@ export default function Home() {
           sessionStorage.setItem('preloaderDone', 'true');
         }} />}
         {!loading && <Navbar />}
+        {!loading && <ProductAnnouncement />}
         <TableOfContents />
 
         <NoiseOverlay />
@@ -55,7 +56,9 @@ export default function Home() {
           <ScrollStory />
         </div>
         <ReactiveTypography />
-        <IdeaFlow />
+
+        {/* After “build what people want”, before Productica Teams */}
+        <ProductSuite />
 
         {/* 3. Agents */}
         <div id="agents">
@@ -76,9 +79,6 @@ export default function Home() {
         <div id="ecosystem">
           <EcosystemDifference />
         </div>
-
-        {/* 6. Credits: Productica One + Productica Teams */}
-        <Pricing />
 
         <Testimony />
 
