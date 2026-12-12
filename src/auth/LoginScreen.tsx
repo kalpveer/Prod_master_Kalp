@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { ArrowRight, Eye, EyeOff, Moon, Sun } from 'lucide-react';
 import { getSupabase } from '../lib/supabase';
 import { useVentureTheme } from '../modules/venture/theme';
-import { useAuth } from './useAuth';
+import { isLoginOtpPending, useAuth } from './useAuth';
+import type { LoginOtpPending } from './useAuth';
 import type { VentureTool } from '../modules/venture/landingGate';
 import ProducticaLogo from '../modules/venture/ProducticaLogo';
 import ToolSwitch from '../modules/venture/ToolSwitch';
@@ -55,7 +56,7 @@ const isCredentialFail = (message: string) => {
 };
 
 export default function LoginScreen({ title, active = 'idea' }: { title: string; active?: VentureTool }) {
-  const { signIn, signUp, requestPasswordReset, updatePassword, passwordRecovery } = useAuth();
+  const { signIn, verifyLoginOtp, resendLoginOtp, signUp, requestPasswordReset, updatePassword, passwordRecovery } = useAuth();
   const { theme, toggle } = useVentureTheme();
   const [mode, setMode] = useState<Mode>('signin');
   const [username, setUsername] = useState('');
@@ -68,6 +69,8 @@ export default function LoginScreen({ title, active = 'idea' }: { title: string;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [otp, setOtp] = useState<LoginOtpPending | null>(null);
+  const [otpCode, setOtpCode] = useState('');
 
   const applyIdentifier = (raw: string) => {
     const value = raw.trim();
@@ -82,6 +85,8 @@ export default function LoginScreen({ title, active = 'idea' }: { title: string;
     setMode('signin');
     setError('');
     setNotice('');
+    setOtp(null);
+    setOtpCode('');
     setIdentifier(identifier || email || username);
   };
 
@@ -99,7 +104,14 @@ export default function LoginScreen({ title, active = 'idea' }: { title: string;
     setBusy(true);
     setError('');
     setNotice('');
-    const err = await signIn(identifier, password);
+    const result = await signIn(identifier, password);
+    if (isLoginOtpPending(result)) {
+      setOtp(result);
+      setOtpCode('');
+      setBusy(false);
+      return;
+    }
+    const err = result;
     if (!err) {
       setBusy(false);
       return;
@@ -167,6 +179,32 @@ export default function LoginScreen({ title, active = 'idea' }: { title: string;
     }
   };
 
+  const onVerifyOtp = async (e: FormEvent) => {
+    e.preventDefault();
+    if (busy || !otp) return;
+    setBusy(true);
+    setError('');
+    const err = await verifyLoginOtp(otp.challengeId, otpCode);
+    setBusy(false);
+    if (err) {
+      if (err.toLowerCase().includes('expired') || err.toLowerCase().includes('sign in again')) {
+        setOtp(null);
+        setOtpCode('');
+      }
+      setError(err);
+    }
+  };
+
+  const onResendOtp = async () => {
+    if (busy || !otp) return;
+    setBusy(true);
+    setError('');
+    const err = await resendLoginOtp(otp.challengeId);
+    setBusy(false);
+    if (err) return setError(err);
+    setNotice(`We sent a new code to ${otp.emailHint}.`);
+  };
+
   const onForgot = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
@@ -201,21 +239,25 @@ export default function LoginScreen({ title, active = 'idea' }: { title: string;
 
   const heading = passwordRecovery
     ? <>Set a <span className="font-semibold">new password.</span></>
-    : mode === 'signup'
-      ? notice
-        ? <>Finish creating your <span className="font-semibold">account.</span></>
-        : <>Create your <span className="font-semibold">account.</span></>
-      : mode === 'forgot'
-        ? <>Reset your <span className="font-semibold">password.</span></>
-        : <>Sign in to <span className="font-semibold">continue.</span></>;
+    : otp
+      ? <>Enter the <span className="font-semibold">email code.</span></>
+      : mode === 'signup'
+        ? notice
+          ? <>Finish creating your <span className="font-semibold">account.</span></>
+          : <>Create your <span className="font-semibold">account.</span></>
+        : mode === 'forgot'
+          ? <>Reset your <span className="font-semibold">password.</span></>
+          : <>Sign in to <span className="font-semibold">continue.</span></>;
 
   const copy = passwordRecovery
     ? 'Choose a new password for this account. You will stay signed in after it is saved.'
-    : mode === 'signup'
-      ? signupCopy
-      : mode === 'forgot'
-        ? 'Enter the email on your account. We will send a reset link to this same site — not to localhost.'
-        : '';
+    : otp
+      ? `We sent a 6-digit code to ${otp.emailHint}. It expires in 10 minutes.`
+      : mode === 'signup'
+        ? signupCopy
+        : mode === 'forgot'
+          ? 'Enter the email on your account. We will send a reset link to this same site — not to localhost.'
+          : '';
 
   useEffect(() => {
     const root = document.documentElement;
@@ -256,7 +298,7 @@ export default function LoginScreen({ title, active = 'idea' }: { title: string;
 
       <main className="relative z-10 min-h-0 flex-1 flex items-center justify-center px-6 py-3">
         <div className="vl-glass w-full max-w-md rounded-3xl px-6 py-4 md:px-8 md:py-5">
-          {!passwordRecovery && (
+          {!passwordRecovery && !otp && (
             <div className="flex items-center gap-6 mb-4 text-[10px] font-mono uppercase tracking-[0.25em]">
               <button type="button" onClick={toSignIn} className={mode === 'signin' ? 'text-white' : 'text-white/35 hover:text-white'}>Sign in</button>
               <button type="button" onClick={() => toSignUp(identifier || email || username, '')} className={mode === 'signup' ? 'text-white' : 'text-white/35 hover:text-white'}>Create account</button>
@@ -273,6 +315,34 @@ export default function LoginScreen({ title, active = 'idea' }: { title: string;
               <button type="submit" disabled={busy || nextPassword.length < 8} className="mt-5 flex items-center gap-2 bg-white text-black text-sm font-semibold rounded-full px-8 py-3 hover:bg-white/90 active:scale-[0.97] transition-all disabled:opacity-30 disabled:pointer-events-none">
                 {busy ? 'Saving…' : 'Save password'} <ArrowRight size={16} />
               </button>
+            </form>
+          ) : otp ? (
+            <form onSubmit={onVerifyOtp}>
+              <div className="mt-4">
+                <label className="block text-[10px] font-mono uppercase tracking-[0.2em] text-white/40 mb-1" htmlFor="login-otp">Code</label>
+                <input
+                  id="login-otp"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoFocus
+                  required
+                  maxLength={6}
+                  pattern="[0-9]{6}"
+                  value={otpCode}
+                  onChange={e => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="000000"
+                  className="w-full bg-transparent border-0 border-b border-white/30 focus:border-white/80 outline-none text-lg font-light tracking-[0.4em] placeholder:text-white/20 py-1.5 transition-colors"
+                />
+              </div>
+              <div className="mt-5 flex flex-wrap items-center gap-4">
+                <button type="submit" disabled={busy || otpCode.length !== 6} className="flex items-center gap-2 bg-white text-black text-sm font-semibold rounded-full px-8 py-3 hover:bg-white/90 active:scale-[0.97] transition-all disabled:opacity-30 disabled:pointer-events-none">
+                  {busy ? 'Checking…' : 'Verify'} <ArrowRight size={16} />
+                </button>
+                <button type="button" onClick={() => void onResendOtp()} disabled={busy} className="text-xs font-mono uppercase tracking-widest text-white/50 hover:text-white transition-colors disabled:opacity-30">
+                  Send again
+                </button>
+              </div>
+              <button type="button" onClick={toSignIn} className="mt-6 text-xs text-white/40 hover:text-white transition-colors">Back to sign in</button>
             </form>
           ) : mode === 'signup' ? (
             <form onSubmit={onSignUp}>

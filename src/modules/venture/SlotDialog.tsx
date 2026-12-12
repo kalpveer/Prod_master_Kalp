@@ -216,7 +216,6 @@ function PackBoard({ packs, busy, pendingId, onChoose }: { packs: SlotPack[]; bu
         <span className="vl-pay__count">{featured.slots}</span>
         <span className="vl-pay__unit">{featured.slots === 1 ? 'slot' : 'slots'}</span>
         <span className="vl-pay__price">{formatInr(featured.amountPaise)}</span>
-        <span className="vl-pay__each">{eachLabel(featured)}</span>
         <span className="vl-pay__go">{busy && pendingId === featured.id ? 'Opening…' : 'Pay'}</span>
       </button>
       {rest.length > 0 && (
@@ -226,7 +225,6 @@ function PackBoard({ packs, busy, pendingId, onChoose }: { packs: SlotPack[]; bu
               <span>{item.slots} {item.slots === 1 ? 'slot' : 'slots'}</span>
               <span>
                 <strong>{formatInr(item.amountPaise)}</strong>
-                {item.slots > 1 && <small>{eachLabel(item)}</small>}
               </span>
             </button>
           ))}
@@ -234,9 +232,4 @@ function PackBoard({ packs, busy, pendingId, onChoose }: { packs: SlotPack[]; bu
       )}
     </div>
   );
-}
-
-function eachLabel(pack: SlotPack) {
-  if (pack.slots <= 1) return 'One run';
-  return `${formatInr(Math.round(pack.amountPaise / pack.slots))} each`;
 }

@@ -563,11 +563,6 @@
   font-weight: 600;
   letter-spacing: -0.04em;
 }
-.vl-pay__each {
-  margin-top: 2px;
-  font-size: 13px;
-  opacity: 0.7;
-}
 .vl-pay__go {
   margin-top: 14px;
   font-size: 14px;
@@ -601,12 +596,6 @@
   font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.04em;
-}
-.vl-pay__alt small {
-  display: block;
-  margin-top: 2px;
-  color: var(--vl-faint);
-  font-size: 12px;
 }
 .vl-pay__custom {
   display: inline-flex;

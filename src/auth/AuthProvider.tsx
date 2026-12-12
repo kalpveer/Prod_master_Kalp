@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase';
-import { AuthContext, accountLabel, type AuthContextValue, type SignUpInput } from './useAuth';
+import { AuthContext, accountLabel, type AuthContextValue, type LoginOtpPending, type SignUpInput } from './useAuth';
 import { authRedirectTo, normalizePhone, normalizeUsername, validatePassword, validatePhone, validateUsername } from './redirect';
 
 const friendly = (message: string) => {
@@ -67,30 +67,60 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [session?.user?.id]);
 
-  const signIn = useCallback(async (raw: string, password: string) => {
+  const signIn = useCallback(async (raw: string, password: string): Promise<string | LoginOtpPending | null> => {
     const identifier = raw.trim();
     if (!identifier || !password) return 'Enter your username or email, and your password.';
     try {
-      if (identifier.includes('@')) {
-        const { error } = await getSupabase().auth.signInWithPassword({
-          email: identifier.toLowerCase(),
-          password,
-        });
-        return error ? friendly(error.message) : null;
-      }
-
-      const r = await fetch('/api/auth/signin', {
+      const body = identifier.includes('@')
+        ? { identifier: identifier.toLowerCase(), password }
+        : { identifier: normalizeUsername(identifier), password };
+      const r = await fetch('/api/auth/otp-start', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: normalizeUsername(identifier), password }),
+        body: JSON.stringify(body),
       });
       const json = await r.json().catch(() => ({}));
       if (!r.ok) return String(json.error || 'Username or password is incorrect.');
+      const challengeId = String(json.challenge_id || '');
+      const emailHint = String(json.email_hint || 'your email');
+      if (!challengeId) return 'Could not start email verification. Try again.';
+      return { challengeId, emailHint };
+    } catch (e) {
+      return (e as Error).message;
+    }
+  }, []);
+
+  const verifyLoginOtp = useCallback(async (challengeId: string, code: string) => {
+    if (!challengeId || !code.trim()) return 'Enter the 6-digit code from your email.';
+    try {
+      const r = await fetch('/api/auth/otp-verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ challenge_id: challengeId, code: code.trim() }),
+      });
+      const json = await r.json().catch(() => ({}));
+      if (!r.ok) return String(json.error || 'That code is incorrect.');
       const { error } = await getSupabase().auth.setSession({
         access_token: json.access_token,
         refresh_token: json.refresh_token,
       });
       return error ? friendly(error.message) : null;
+    } catch (e) {
+      return (e as Error).message;
+    }
+  }, []);
+
+  const resendLoginOtp = useCallback(async (challengeId: string) => {
+    if (!challengeId) return 'Sign in again for a new code.';
+    try {
+      const r = await fetch('/api/auth/otp-resend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ challenge_id: challengeId }),
+      });
+      const json = await r.json().catch(() => ({}));
+      if (!r.ok) return String(json.error || 'Could not send another code.');
+      return null;
     } catch (e) {
       return (e as Error).message;
     }
@@ -185,12 +215,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAdmin,
       passwordRecovery,
       signIn,
+      verifyLoginOtp,
+      resendLoginOtp,
       signUp,
       requestPasswordReset,
       updatePassword,
       signOut,
     }),
-    [loading, session, user, isAdmin, passwordRecovery, signIn, signUp, requestPasswordReset, updatePassword, signOut],
+    [loading, session, user, isAdmin, passwordRecovery, signIn, verifyLoginOtp, resendLoginOtp, signUp, requestPasswordReset, updatePassword, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

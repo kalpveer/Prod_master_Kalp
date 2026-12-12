@@ -8,6 +8,11 @@ export interface SignUpInput {
   phone: string;
 }
 
+export interface LoginOtpPending {
+  challengeId: string;
+  emailHint: string;
+}
+
 export interface AuthContextValue {
   configured: boolean;
   loading: boolean;
@@ -16,7 +21,9 @@ export interface AuthContextValue {
   displayName: string | null;
   isAdmin: boolean;
   passwordRecovery: boolean;
-  signIn: (identifier: string, password: string) => Promise<string | null>;
+  signIn: (identifier: string, password: string) => Promise<string | LoginOtpPending | null>;
+  verifyLoginOtp: (challengeId: string, code: string) => Promise<string | null>;
+  resendLoginOtp: (challengeId: string) => Promise<string | null>;
   signUp: (input: SignUpInput) => Promise<string | null>;
   requestPasswordReset: (email: string) => Promise<string | null>;
   updatePassword: (password: string) => Promise<string | null>;
@@ -29,6 +36,10 @@ export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
   return ctx;
+}
+
+export function isLoginOtpPending(value: unknown): value is LoginOtpPending {
+  return Boolean(value && typeof value === 'object' && 'challengeId' in (value as LoginOtpPending) && (value as LoginOtpPending).challengeId);
 }
 
 export function accountLabel(user: User | null | undefined) {
