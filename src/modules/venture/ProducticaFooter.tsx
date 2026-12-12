@@ -81,7 +81,7 @@ export default function ProducticaFooter({ tone }: { tone?: FooterTone }) {
         </div>
 
         <p className={`mt-12 pt-6 text-xs font-mono ${t.copyright}`}>
-          © {new Date().getFullYear()} Productica Ai Pvt. Ltd.
+          © {new Date().getFullYear()} Productica AI Pvt. Ltd.
         </p>
       </div>
     </footer>

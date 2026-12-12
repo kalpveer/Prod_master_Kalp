@@ -622,30 +622,6 @@
 .vl-pay__redeem {
   margin-top: 18px;
 }
-.vl-pay__soon {
-  margin-top: 22px;
-  padding: 14px 16px;
-  border: 1px dashed var(--vl-line);
-  border-radius: 14px;
-  color: var(--vl-muted);
-  font-size: 13px;
-  line-height: 1.45;
-}
-.vl-pay__soon p { margin: 0; }
-.vl-pay__soon p + p { margin-top: 6px; }
-.vl-pay__soon strong {
-  color: var(--vl-fg);
-  margin-right: 8px;
-}
-.vl-pay__soon span {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--vl-fg) 8%, transparent);
-  color: var(--vl-fg);
-  font-size: 11px;
-  font-weight: 600;
-}
 .vl-pay__done {
   display: flex;
   flex-direction: column;
@@ -775,12 +751,9 @@
   font-size: 14px;
   cursor: pointer;
 }
-.vl-pay__note,
 .vl-pay__error {
   margin: 14px 0 0;
   font-size: 14px;
-}
-.vl-pay__error {
   color: #e06a6a;
 }
 .vl-account {

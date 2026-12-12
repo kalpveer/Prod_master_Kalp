@@ -106,11 +106,11 @@ export async function redeemSlotCode(module: SlotModule, code: string): Promise<
 
 export interface CheckoutStart {
   ready: boolean;
-  mode?: 'checkout' | 'razorpay';
+  mode?: 'cashfree';
   message?: string;
   orderId?: string;
-  keyId?: string;
-  razorpayOrderId?: string;
+  paymentSessionId?: string;
+  cashfreeEnv?: 'sandbox' | 'production';
   amountPaise?: number;
   currency?: string;
   slots?: number;
@@ -128,62 +128,59 @@ export function notifySlotsChanged() {
   window.dispatchEvent(new Event(SLOTS_CHANGED));
 }
 
-interface RazorpaySuccess {
-  razorpay_order_id: string;
-  razorpay_payment_id: string;
-  razorpay_signature: string;
-}
-
-interface RazorpayCheckout {
-  open: () => void;
+interface CashfreeCheckout {
+  checkout: (opts: { paymentSessionId: string; redirectTarget?: string }) => Promise<{
+    error?: { message?: string };
+    paymentDetails?: unknown;
+  }>;
 }
 
 export async function beginSlotPurchase(module: SlotModule, packId: string): Promise<CheckoutStart> {
-  try {
-    const start = await invokeFunction<CheckoutStart>('slot-checkout', { module, packId });
-    if (start.ready && start.orderId) return start;
-    if (start.message) throw new Error(start.message);
-  } catch (error) {
-    const message = (error as Error).message || '';
-    if (!/not found|failed to send|function/i.test(message)) throw error;
+  const host = window.location.hostname;
+  if (host === 'localhost' || host === '127.0.0.1') {
+    throw new Error('Live checkout works on productica.in. Redeem a code here, or pay on the live site.');
   }
-
-  const { data, error } = await getSupabase().rpc('start_slot_checkout', { p_module: module, p_pack_id: packId });
-  if (error || !data) throw new Error(cleanRpcError(error?.message) || 'Checkout could not be opened. Please try again.');
-  const start = data as CheckoutStart;
-  if (!start.orderId) throw new Error('Checkout could not be opened. Please try again.');
-  return start;
+  const start = await invokeFunction<CheckoutStart>('slot-checkout', {
+    module,
+    packId,
+    origin: window.location.origin,
+    returnPath: window.location.pathname || '/',
+  });
+  if (start.ready && start.orderId && start.paymentSessionId) return start;
+  throw new Error(start.message || 'Checkout could not be opened. Please try again.');
 }
 
-export async function finishRazorpayPurchase(start: CheckoutStart): Promise<void> {
-  if (!start.keyId || !start.razorpayOrderId || !start.orderId) {
+export async function finishCashfreePurchase(start: CheckoutStart): Promise<void> {
+  if (!start.orderId || !start.paymentSessionId) {
     throw new Error('Checkout could not be opened. Please try again.');
   }
-  const payment = await openRazorpay({
-    keyId: start.keyId,
-    orderId: start.razorpayOrderId,
-    amountPaise: start.amountPaise || 0,
-    currency: start.currency || 'INR',
-    description: start.label || 'Productica slots',
-  });
-  await invokeFunction('slot-fulfill', {
-    orderId: start.orderId,
-    razorpayOrderId: payment.razorpay_order_id,
-    razorpayPaymentId: payment.razorpay_payment_id,
-    razorpaySignature: payment.razorpay_signature,
-  });
+  await openCashfree(start.paymentSessionId, start.cashfreeEnv || 'production');
+  await confirmCashfreePayment(start.orderId);
 }
 
-export async function confirmCheckoutPayment(orderId: string): Promise<void> {
-  try {
-    await invokeFunction('slot-fulfill', { orderId, mode: 'checkout' });
-    return;
-  } catch (error) {
-    const message = (error as Error).message || '';
-    if (!/not found|failed to send|function/i.test(message)) throw error;
+export async function confirmCashfreePayment(orderId: string): Promise<void> {
+  await invokeFunction('slot-fulfill', { orderId });
+}
+
+/** If Cashfree was paid but the browser closed before slots were added, credit them now. */
+export async function recoverPaidSlotOrders(): Promise<number> {
+  const { data, error } = await getSupabase()
+    .from('slot_orders')
+    .select('id, slots, status, created_at')
+    .eq('status', 'pending')
+    .order('created_at', { ascending: false })
+    .limit(8);
+  if (error || !data?.length) return 0;
+  let added = 0;
+  for (const row of data) {
+    try {
+      await confirmCashfreePayment(row.id);
+      added += Number(row.slots) || 0;
+    } catch {
+      // Still unpaid, or already handled elsewhere.
+    }
   }
-  const { error } = await getSupabase().rpc('complete_slot_checkout', { p_order_id: orderId });
-  if (error) throw new Error(cleanRpcError(error.message));
+  return added;
 }
 
 function cleanRpcError(message?: string) {
@@ -192,44 +189,40 @@ function cleanRpcError(message?: string) {
   return line || 'Could not redeem that code.';
 }
 
-function openRazorpay(opts: { keyId: string; orderId: string; amountPaise: number; currency: string; description: string }) {
-  return new Promise<RazorpaySuccess>((resolve, reject) => {
-    const start = () => {
-      const Razorpay = (window as unknown as { Razorpay?: new (options: Record<string, unknown>) => RazorpayCheckout }).Razorpay;
-      if (!Razorpay) {
-        reject(new Error('The payment window could not load. Try again.'));
-        return;
-      }
-      const checkout = new Razorpay({
-        key: opts.keyId,
-        amount: opts.amountPaise,
-        currency: opts.currency,
-        name: 'Productica',
-        description: opts.description,
-        order_id: opts.orderId,
-        theme: { color: '#161616' },
-        handler: (response: RazorpaySuccess) => resolve(response),
-        modal: { ondismiss: () => reject(new Error('Payment was closed before it finished.')) },
-      });
-      checkout.open();
-    };
+function loadCashfree(): Promise<(opts: { mode: 'sandbox' | 'production' }) => CashfreeCheckout> {
+  const existing = (window as unknown as { Cashfree?: (opts: { mode: 'sandbox' | 'production' }) => CashfreeCheckout }).Cashfree;
+  if (typeof existing === 'function') return Promise.resolve(existing);
 
-    if ((window as unknown as { Razorpay?: unknown }).Razorpay) {
-      start();
-      return;
-    }
-    const existing = document.querySelector('script[data-razorpay]');
-    if (existing) {
-      existing.addEventListener('load', start, { once: true });
-      existing.addEventListener('error', () => reject(new Error('The payment window could not load.')), { once: true });
+  return new Promise((resolve, reject) => {
+    const ready = () => {
+      const Cashfree = (window as unknown as { Cashfree?: (opts: { mode: 'sandbox' | 'production' }) => CashfreeCheckout }).Cashfree;
+      if (typeof Cashfree === 'function') resolve(Cashfree);
+      else reject(new Error('The payment window could not load. Try again.'));
+    };
+    const found = document.querySelector('script[data-cashfree]');
+    if (found) {
+      found.addEventListener('load', ready, { once: true });
+      found.addEventListener('error', () => reject(new Error('The payment window could not load.')), { once: true });
       return;
     }
     const script = document.createElement('script');
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
     script.async = true;
-    script.dataset.razorpay = '1';
-    script.onload = start;
+    script.dataset.cashfree = '1';
+    script.onload = ready;
     script.onerror = () => reject(new Error('The payment window could not load.'));
     document.body.appendChild(script);
   });
+}
+
+async function openCashfree(paymentSessionId: string, mode: 'sandbox' | 'production') {
+  const Cashfree = await loadCashfree();
+  const checkout = await Promise.resolve(Cashfree({ mode }));
+  const result = await checkout.checkout({
+    paymentSessionId,
+    redirectTarget: '_modal',
+  });
+  if (result?.error) {
+    throw new Error(result.error.message || 'Payment was closed before it finished.');
+  }
 }

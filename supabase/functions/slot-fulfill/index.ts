@@ -1,18 +1,8 @@
 import { corsHeaders, json } from '../_shared/cors.ts';
 import { ConfigError, getAdmin, requireUser } from '../_shared/admin.ts';
+import { cashfreeCreds, cashfreeGetOrder, cashfreeKeysError, cashfreePaidPaymentId, paiseFromRupees } from '../_shared/cashfree.ts';
 
-async function signatureMatches(orderId: string, paymentId: string, signature: string, secret: string) {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
-  const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${orderId}|${paymentId}`));
-  const hex = [...new Uint8Array(mac)].map(b => b.toString(16).padStart(2, '0')).join('');
-  return hex === signature;
-}
+const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -22,58 +12,46 @@ Deno.serve(async (req) => {
     const user = await requireUser(req);
     if (!user) return json({ error: 'Please sign in to continue.' }, 401);
 
-    const secret = Deno.env.get('RAZORPAY_KEY_SECRET') || '';
+    const { appId, secret } = cashfreeCreds();
+    const keysError = cashfreeKeysError();
+    if (!appId || !secret || keysError) return json({ error: keysError || 'Checkout is not configured yet.' }, 503);
+
     const body = await req.json().catch(() => ({}));
     const orderId = String(body.orderId || '');
-
-    if (body.mode === 'checkout') {
-      if (secret) return json({ error: 'This payment needs to be completed in the payment window.' }, 400);
-      if (!orderId) return json({ error: 'Payment confirmation was incomplete.' }, 400);
-      const admin = getAdmin();
-      const { data: order } = await admin
-        .from('slot_orders')
-        .select('id, user_id, provider, status')
-        .eq('id', orderId)
-        .maybeSingle();
-      if (!order || order.user_id !== user.id || order.provider !== 'checkout') {
-        return json({ error: 'That order was not found.' }, 404);
-      }
-      const { data, error } = await admin.rpc('fulfill_slot_order', {
-        p_order_id: orderId,
-        p_payment_id: 'checkout',
-      });
-      if (error || !data) {
-        console.error('[slot-fulfill]', error?.message);
-        return json({ error: 'Payment was received, but the slots could not be added. Contact us with your payment reference.' }, 500);
-      }
-      return json(data);
-    }
-
-    if (!secret) return json({ error: 'Checkout could not be confirmed. Please try again.' }, 500);
-    const razorpayOrderId = String(body.razorpayOrderId || '');
-    const razorpayPaymentId = String(body.razorpayPaymentId || '');
-    const razorpaySignature = String(body.razorpaySignature || '');
-    if (!orderId || !razorpayOrderId || !razorpayPaymentId || !razorpaySignature) {
-      return json({ error: 'Payment confirmation was incomplete.' }, 400);
-    }
-
-    const ok = await signatureMatches(razorpayOrderId, razorpayPaymentId, razorpaySignature, secret);
-    if (!ok) return json({ error: 'Payment could not be verified.' }, 400);
+    if (!orderId) return json({ error: 'Payment confirmation was incomplete.' }, 400);
 
     const admin = getAdmin();
     const { data: order } = await admin
       .from('slot_orders')
-      .select('id, user_id, provider_order_id, status')
+      .select('id, user_id, provider, provider_order_id, amount_paise, status')
       .eq('id', orderId)
       .maybeSingle();
     if (!order || order.user_id !== user.id) return json({ error: 'That order was not found.' }, 404);
-    if (order.provider_order_id && order.provider_order_id !== razorpayOrderId) {
+    if (order.provider !== 'cashfree') return json({ error: 'That order was not found.' }, 404);
+
+    const cfOrderId = order.provider_order_id || order.id;
+    let paid = false;
+    let amountPaise = 0;
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      const fetched = await cashfreeGetOrder(cfOrderId);
+      const status = String(fetched.data?.order_status || '').toUpperCase();
+      amountPaise = paiseFromRupees(Number(fetched.data?.order_amount || 0));
+      if (status === 'PAID') {
+        paid = true;
+        break;
+      }
+      if (attempt < 11) await wait(1000);
+    }
+
+    if (!paid) return json({ error: 'Payment was not completed. Try again.' }, 409);
+    if (amountPaise && amountPaise !== Number(order.amount_paise)) {
       return json({ error: 'Payment could not be verified.' }, 400);
     }
 
+    const paymentId = await cashfreePaidPaymentId(cfOrderId) || 'cashfree';
     const { data, error } = await admin.rpc('fulfill_slot_order', {
-      p_order_id: orderId,
-      p_payment_id: razorpayPaymentId,
+      p_order_id: order.id,
+      p_payment_id: paymentId,
     });
     if (error || !data) {
       console.error('[slot-fulfill]', error?.message);

@@ -1,5 +1,16 @@
 import { corsHeaders, json } from '../_shared/cors.ts';
 import { ConfigError, getAdmin, requireUser } from '../_shared/admin.ts';
+import {
+  cashfreeCreateOrder,
+  cashfreeCreds,
+  cashfreeEnv,
+  cashfreeKeysError,
+  cashfreePhone,
+  isLocalOrigin,
+  liveReturnUrl,
+  rupeesFromPaise,
+  safeOrigin,
+} from '../_shared/cashfree.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -8,6 +19,10 @@ Deno.serve(async (req) => {
   try {
     const user = await requireUser(req);
     if (!user) return json({ error: 'Please sign in to continue.' }, 401);
+
+    const { appId, secret } = cashfreeCreds();
+    const keysError = cashfreeKeysError();
+    if (!appId || !secret || keysError) return json({ error: keysError || 'Checkout is not configured yet.' }, 503);
 
     const body = await req.json().catch(() => ({}));
     const module = String(body.module || '');
@@ -24,8 +39,22 @@ Deno.serve(async (req) => {
     if (packError || !pack || !pack.active) return json({ error: 'That slot pack is not available.' }, 400);
     if (pack.module !== 'any' && pack.module !== module) return json({ error: 'That pack is for the other tool.' }, 400);
 
-    const keyId = Deno.env.get('RAZORPAY_KEY_ID') || '';
-    const keySecret = Deno.env.get('RAZORPAY_KEY_SECRET') || '';
+    const { data: profile } = await admin
+      .from('profiles')
+      .select('phone, username, email')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    const phone = cashfreePhone(profile?.phone || (user.user_metadata?.phone as string | undefined));
+    const email = String(profile?.email || user.email || '').trim();
+    if (!phone) return json({ error: 'Add a phone number on your account before paying.' }, 400);
+    if (!email) return json({ error: 'Add an email on your account before paying.' }, 400);
+
+    const origin = safeOrigin(body.origin) || safeOrigin(req.headers.get('origin'));
+    const returnPath = String(body.returnPath || '/').startsWith('/') ? String(body.returnPath || '/') : '/';
+    if (origin && isLocalOrigin(origin) && cashfreeEnv() === 'production') {
+      return json({ error: 'Live checkout works on productica.in. Redeem a code here, or pay on the live site.' }, 400);
+    }
 
     const { data: order, error: orderError } = await admin
       .from('slot_orders')
@@ -37,50 +66,53 @@ Deno.serve(async (req) => {
         amount_paise: pack.amount_paise,
         currency: 'INR',
         status: 'pending',
-        provider: keyId && keySecret ? 'razorpay' : 'checkout',
+        provider: 'cashfree',
       })
       .select('id')
       .single();
     if (orderError || !order) return json({ error: 'Could not start checkout. Please try again.' }, 500);
 
-    if (!keyId || !keySecret) {
-      return json({
-        ready: true,
-        mode: 'checkout',
-        orderId: order.id,
-        amountPaise: pack.amount_paise,
-        currency: 'INR',
-        slots: pack.slots,
-        label: pack.label,
-      });
-    }
+    const supabaseUrl = (Deno.env.get('SUPABASE_URL') || '').replace(/\/$/, '');
+    const returnUrl = liveReturnUrl(origin, returnPath, order.id);
+    const created = await cashfreeCreateOrder({
+      order_id: order.id,
+      order_amount: rupeesFromPaise(pack.amount_paise),
+      order_currency: 'INR',
+      order_note: pack.label,
+      customer_details: {
+        customer_id: user.id,
+        customer_name: String(profile?.username || user.user_metadata?.username || 'Productica').slice(0, 80),
+        customer_email: email,
+        customer_phone: phone,
+      },
+      order_meta: {
+        ...(returnUrl ? { return_url: returnUrl } : {}),
+        ...(supabaseUrl ? { notify_url: `${supabaseUrl}/functions/v1/slot-cashfree-webhook` } : {}),
+      },
+      order_tags: {
+        module,
+        pack_id: pack.id,
+        slots: String(pack.slots),
+      },
+    }, order.id);
 
-    const auth = btoa(`${keyId}:${keySecret}`);
-    const razorpay = await fetch('https://api.razorpay.com/v1/orders', {
-      method: 'POST',
-      headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        amount: pack.amount_paise,
-        currency: 'INR',
-        receipt: order.id,
-        notes: { module, user_id: user.id, slots: String(pack.slots), pack_id: pack.id },
-      }),
-    });
-    const created = await razorpay.json().catch(() => null) as { id?: string; error?: { description?: string } } | null;
-    if (!razorpay.ok || !created?.id) {
+    if (!created.ok || !created.data?.payment_session_id) {
       await admin.from('slot_orders').update({ status: 'failed' }).eq('id', order.id);
-      console.error('[slot-checkout] razorpay', created?.error?.description || razorpay.status);
+      const detail = created.data?.message || created.data?.code || String(created.status);
+      console.error('[slot-checkout] cashfree', detail);
       return json({ error: 'Checkout could not be opened. Please try again.' }, 502);
     }
 
-    await admin.from('slot_orders').update({ provider_order_id: created.id }).eq('id', order.id);
+    await admin.from('slot_orders').update({
+      provider_order_id: created.data.order_id || order.id,
+    }).eq('id', order.id);
 
     return json({
       ready: true,
-      mode: 'razorpay',
+      mode: 'cashfree',
       orderId: order.id,
-      keyId,
-      razorpayOrderId: created.id,
+      paymentSessionId: created.data.payment_session_id,
+      cashfreeEnv: cashfreeEnv(),
       amountPaise: pack.amount_paise,
       currency: 'INR',
       slots: pack.slots,
