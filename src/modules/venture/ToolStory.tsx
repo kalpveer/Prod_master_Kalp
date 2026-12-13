@@ -173,11 +173,11 @@ export default function ToolStory({ kind, onCta }: { kind: LandingKind; onCta: (
         <div className="ls-intro ls-wrap">
           <div data-in="copy">
             <p className="ls-eyebrow">{story.introEyebrow}</p>
-            <h2>
+            <h1>
               {story.introTitle[0]}
               <br />
               <span className="ls-muted">{story.introTitle[1]}</span>
-            </h2>
+            </h1>
             <p className="ls-lead" style={{ marginTop: 28 }}>{story.introLead}</p>
             <p className="ls-intro-body">{story.introBody}</p>
             <div className="ls-intro-note">

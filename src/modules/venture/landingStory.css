@@ -113,6 +113,7 @@
   flex: none;
 }
 
+.vl-ls h1,
 .vl-ls h2 {
   margin: 0;
   font-size: clamp(32px, 4.2vw, 52px);

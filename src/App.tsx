@@ -16,6 +16,7 @@ import PricingPage from './pages/PricingPage';
 import { audienceData, type AudienceSegment } from './data/audienceData';
 
 import CookieConsent from './components/CookieConsent';
+import SeoHead from './seo/SeoHead';
 
 // App modules (/idea, ...) are code-split: the marketing site never loads them or Supabase.
 const ModuleHost = lazy(() => import('./modules/ModuleHost'));
@@ -228,6 +229,7 @@ function App() {
 
   return (
     <div className="bg-white text-black min-h-screen selection:bg-black selection:text-white">
+      <SeoHead path={currentPath} />
 
       {currentPath === '/terms' ? (
         <Terms />

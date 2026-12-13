@@ -70,10 +70,6 @@ export default function GrantsModule() {
   }, [runs?.length]);
 
   useEffect(() => {
-    document.title = 'Grants · Productica';
-  }, []);
-
-  useEffect(() => {
     const sync = () => setSourceId(ideaFromUrl());
     window.addEventListener('popstate', sync);
     return () => window.removeEventListener('popstate', sync);

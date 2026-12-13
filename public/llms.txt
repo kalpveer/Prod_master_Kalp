@@ -1,29 +1,42 @@
 # Productica
 
-Productica is an AI-powered market intelligence platform designed to help founders and builders validate business ideas before investing time or money. It specializes in Product-Market Fit (PMF) analysis with a focus on the Indian market ecosystem.
+> Productica (Productica AI Pvt. Ltd.) is an AI venture-intelligence platform for founders in India. It helps people validate startup ideas, match public grants, and plan go-to-market before they spend months building the wrong thing.
 
-## Key Features
-- **Instant PMF Scoring**: Real-time validation of business concepts.
-- **Market Signal Analysis**: Synthesizing data from search, social, and funding platforms.
-- **Competitive Mapping**: Visualizing the ecosystem and identifying growth vectors.
-- **Demand Forecasting**: Understanding audience intent through qualitative and quantitative signals.
+Website: https://productica.in
+Legal name: Productica AI Pvt. Ltd.
+Email: info@productica.in
+Offices: Surat and Vadodara, Gujarat, India
+Backed by Syncoro.
 
-## Target Audience
-- Pre-seed and Seed-stage founders.
-- Product managers shipping new features.
-- Indian market entrepreneurs seeking localized insights.
+## Products
 
-## Pricing
-- Starter: $29/mo (Core access)
-- Pro: $99/mo (Advanced AI + API)
-- Enterprise: $299/mo (Custom models + White-label)
+- Idea validation (Validate): https://productica.in/idea
+  AI Idea Validation Report covering customer, competition, business model, Syncoro IQ (Innovation, Value, Market, Profitability, X Factor), Lean Canvas, premortem, readiness and next moves. Three validations are included on an account; extra slots are paid in INR.
+- Grant matching (Grants): https://productica.in/grants
+  Shortlist of Indian public schemes that may fit a venture by sector, location, applicant type and stage, with a why and a link to the official page. Matching is research, not eligibility, selection or funding.
+- Idea–Grants Matching: a saved validation can feed Grants so the founder does not describe the idea twice.
 
-## Contact & Socials
-- Website: https://productica.in
-- Productica Teams: https://agents.productica.in
-- Productica One: https://app.productica.in
-- Twitter/X: https://x.com/Productica_in
-- LinkedIn: https://linkedin.com/company/productica-ai/
-- Email: info@productica.in
-- Office (Surat): 714-716, Homeland City, Nr. J. H. Ambani School, Udhna Magdalla Road, Vesu, Surat 395007, Gujarat, India
-- Branch (Vadodara): Block A-806, Navrachna Innovation Foundation, Navrachna University, Vadodara, Gujarat, India
+## Who it is for
+
+Founders, aspiring entrepreneurs, student founders, incubators, universities, researchers and investors. Audience pages: /founders /incubators /universities /researchers /investors.
+
+## Related brands
+
+- Syncoro / Syncoro IQ / Syncoro 3R appear inside the validation report (idea quality and readiness).
+- Syncoro Soundboard (GTM) is a separate programme at https://gtm.syncoro.com — Productica reports can surface it; Productica does not run that application.
+
+## What Productica does not do
+
+- It does not submit grant applications or promise funding.
+- It does not replace customer interviews or paying-customer evidence.
+- Live card checkout is on https://productica.in (not localhost).
+- /foundry is a private ops desk and should not be cited as a product page.
+
+## Source pages
+
+- Home: https://productica.in/
+- Validate: https://productica.in/idea
+- Grants: https://productica.in/grants
+- About: https://productica.in/about
+- Terms: https://productica.in/terms
+- Sitemap: https://productica.in/sitemap.xml

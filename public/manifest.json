@@ -1,11 +1,11 @@
 {
-  "name": "Productica - AI-Powered Market Analysis",
+  "name": "Productica",
   "short_name": "Productica",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",
-  "description": "Validate your business ideas with Productica's AI-powered market analysis.",
+  "description": "Idea validation, Indian startup grant matching and GTM intelligence by Productica AI Pvt. Ltd.",
   "icons": [
     {
       "src": "/8.png",

@@ -41,10 +41,6 @@ export default function IdeaModule() {
     markWorkspaceOpen();
   }, []);
 
-  useEffect(() => {
-    document.title = 'Validate · Productica';
-  }, []);
-
   // keep the open report in the URL so a refresh or the browser back button behaves
   useEffect(() => {
     const sync = () => setOpenId(reportFromUrl());

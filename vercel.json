@@ -7,8 +7,28 @@
     }
   ],
   "rewrites": [
+    { "source": "/idea", "destination": "/idea.html" },
+    { "source": "/idea/", "destination": "/idea.html" },
+    { "source": "/grants", "destination": "/grants.html" },
+    { "source": "/grants/", "destination": "/grants.html" },
+    { "source": "/about", "destination": "/about.html" },
+    { "source": "/about/", "destination": "/about.html" },
+    { "source": "/terms", "destination": "/terms.html" },
+    { "source": "/terms/", "destination": "/terms.html" },
+    { "source": "/privacy", "destination": "/terms.html" },
+    { "source": "/events", "destination": "/events.html" },
+    { "source": "/events/", "destination": "/events.html" },
+    { "source": "/blogs", "destination": "/blogs.html" },
+    { "source": "/blogs/", "destination": "/blogs.html" },
+    { "source": "/pricing", "destination": "/pricing.html" },
+    { "source": "/pricing/", "destination": "/pricing.html" },
+    { "source": "/founders", "destination": "/founders.html" },
+    { "source": "/incubators", "destination": "/incubators.html" },
+    { "source": "/investors", "destination": "/investors.html" },
+    { "source": "/researchers", "destination": "/researchers.html" },
+    { "source": "/universities", "destination": "/universities.html" },
     {
-      "source": "/((?!api/).*)",
+      "source": "/((?!api/|.*\\..*).*)",
       "destination": "/index.html"
     }
   ]

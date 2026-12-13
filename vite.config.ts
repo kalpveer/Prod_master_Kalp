@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { seoStaticHtml } from './vite-plugin-seo-html'
 
 // Dev-only: serve api/**/*.ts through Vite so `npm run dev` behaves like the Vercel functions.
 // Helpers in api/_lib are never routable (same as on Vercel). Unknown paths fall through to Vite.
@@ -53,7 +54,7 @@ function apiDev(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), apiDev()],
+  plugins: [react(), apiDev(), seoStaticHtml()],
   resolve: {
     alias: { '@': path.resolve(__dirname, 'src') },
   },
