@@ -1,8 +1,40 @@
 {
   "redirects": [
     {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "www.productica.in" }],
+      "destination": "https://productica.in/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/",
+      "has": [{ "type": "host", "value": "www.productica.in" }],
+      "destination": "https://productica.in/",
+      "permanent": true
+    },
+    {
       "source": "/nodoubt",
       "destination": "https://app.productica.in/nodoubt",
+      "permanent": true
+    },
+    {
+      "source": "/validation.html",
+      "destination": "/idea",
+      "permanent": true
+    },
+    {
+      "source": "/validation",
+      "destination": "/idea",
+      "permanent": true
+    },
+    {
+      "source": "/contact",
+      "destination": "/#contact",
+      "permanent": true
+    },
+    {
+      "source": "/contact/",
+      "destination": "/#contact",
       "permanent": true
     }
   ],

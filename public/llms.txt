@@ -40,3 +40,5 @@ Founders, aspiring entrepreneurs, student founders, incubators, universities, re
 - About: https://productica.in/about
 - Terms: https://productica.in/terms
 - Sitemap: https://productica.in/sitemap.xml
+- Canonical host: https://productica.in (www redirects here)
+- Old validation URL https://www.productica.in/validation.html redirects to https://productica.in/idea
