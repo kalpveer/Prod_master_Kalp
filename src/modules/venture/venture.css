@@ -1267,10 +1267,10 @@
 .vl-desk-board {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden;
   display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
   gap: 14px;
-  align-content: start;
 }
 .vl-desk-stats {
   display: grid;
@@ -1305,21 +1305,171 @@
   letter-spacing: -0.04em;
   line-height: 1;
 }
+.vl-desk-ops {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+}
+@media (max-width: 800px) {
+  .vl-desk-ops { grid-template-columns: 1fr; }
+}
+.vl-desk-ops__card {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-width: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--vl-line);
+  border-radius: 16px;
+  background: var(--vl-card);
+}
+.vl-desk-ops__card.is-hot {
+  border-color: color-mix(in srgb, #b42318 50%, var(--vl-line));
+}
+.vl-desk-ops h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.vl-desk-ops p,
+.vl-desk-ops em {
+  margin: 0;
+  color: var(--vl-muted);
+  font-size: 12px;
+  font-style: normal;
+  line-height: 1.4;
+}
+.vl-desk-ops textarea {
+  width: 100%;
+  min-height: 72px;
+  max-height: 140px;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid var(--vl-line);
+  border-radius: 10px;
+  background: var(--vl-bg);
+  color: var(--vl-fg);
+  font: inherit;
+  font-size: 14px;
+}
+.vl-desk-ops textarea:focus {
+  outline: 1px solid color-mix(in srgb, var(--vl-fg) 28%, transparent);
+}
+.vl-desk-ops__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.vl-desk-ops__row em { margin-left: auto; }
+.vl-desk-ops .vl-desk-filters { padding: 0; }
+.vl-site-banner {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--vl-card);
+  border-bottom: 1px solid var(--vl-line);
+  color: var(--vl-fg);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.vl-site-banner p { margin: 0; }
+.vl-site-banner.is-staff {
+  background: color-mix(in srgb, #b42318 14%, var(--vl-card));
+}
+.vl-site-banner button {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--vl-line);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.vl-maint {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 32px 20px;
+}
+.vl-maint__box {
+  width: min(440px, 100%);
+  display: grid;
+  gap: 12px;
+}
+.vl-maint__box h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+.vl-maint__box p { margin: 0; color: var(--vl-muted); font-size: 15px; line-height: 1.5; }
+.vl-maint__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+.vl-maint__actions a,
+.vl-maint__actions button {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 36px;
+  text-decoration: none;
+  color: inherit;
+  background: transparent;
+  border: 1px solid var(--vl-line);
+  cursor: pointer;
+}
+.vl-maint__actions a {
+  background: var(--vl-btn);
+  color: var(--vl-btn-fg);
+  border-color: var(--vl-btn);
+}
 .vl-desk-activity {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   border: 1px solid var(--vl-line);
   border-radius: 16px;
   background: var(--vl-card);
   padding: 8px 8px 10px;
 }
 .vl-desk-activity h2 {
+  flex: none;
   margin: 8px 12px 4px;
   font-size: 15px;
   font-weight: 600;
 }
 .vl-desk-activity ul {
   list-style: none;
+  flex: 1 1 0;
+  min-height: 0;
   margin: 0;
   padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--vl-fg) 35%, transparent) transparent;
+}
+.vl-desk-activity ul::-webkit-scrollbar {
+  width: 10px;
+}
+.vl-desk-activity ul::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--vl-fg) 35%, transparent);
+  border: 2px solid transparent;
+  border-radius: 99px;
+  background-clip: padding-box;
 }
 .vl-desk-activity button {
   display: grid;

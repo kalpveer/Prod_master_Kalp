@@ -12,7 +12,9 @@ import {
   listAccounts,
   listCodes,
   loadOverview,
+  loadSiteStatus,
   saveCode,
+  saveSiteStatus,
   setBanned,
   setGodMode,
   setRole,
@@ -20,6 +22,7 @@ import {
   type AdminAccount as Account,
   type AdminActivity,
   type AdminOverview,
+  type SiteStatus,
   type SlotCode,
 } from './adminApi';
 
@@ -78,6 +81,8 @@ export default function AdminModule() {
   const [drafts, setDrafts] = useState<Record<string, SlotDraft>>({});
   const [codes, setCodes] = useState<SlotCode[] | null>(null);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [site, setSite] = useState<SiteStatus | null>(null);
+  const [broadcastDraft, setBroadcastDraft] = useState('');
   const [codeForm, setCodeForm] = useState(emptyCode);
   const [supportFocus, setSupportFocus] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -91,25 +96,36 @@ export default function AdminModule() {
   }, []);
 
   const load = useCallback(async (search: string) => {
-    const [people, saved, desk] = await Promise.all([
+    const [people, saved, desk, notice] = await Promise.all([
       listAccounts(search),
       listCodes(),
       loadOverview().catch(() => null),
+      loadSiteStatus().catch(() => null),
     ]);
     setAccounts(people);
     setCodes(saved);
     if (desk) setOverview(desk);
+    if (notice) {
+      setSite(notice);
+      setBroadcastDraft(notice.broadcast);
+    }
     setDrafts({});
     setPicked(current => (current && people.some(person => person.id === current) ? current : people[0]?.id ?? null));
   }, []);
 
   useEffect(() => {
     if (loading) return;
+    if (!user) {
+      setAllowed(false);
+      window.location.replace(OPS_DENY_URL);
+      return;
+    }
     let alive = true;
     void amIAdmin()
       .then(async ok => {
         if (!alive) return;
         if (!ok) {
+          setAllowed(false);
           window.location.replace(OPS_DENY_URL);
           return;
         }
@@ -121,17 +137,20 @@ export default function AdminModule() {
         }
       })
       .catch(() => {
-        if (alive) window.location.replace(OPS_DENY_URL);
+        if (!alive) return;
+        setAllowed(false);
+        window.location.replace(OPS_DENY_URL);
       });
     return () => {
       alive = false;
     };
-  }, [load, loading]);
+  }, [load, loading, user?.id]);
 
   useEffect(() => {
     if (allowed !== true) return;
     const tick = window.setInterval(() => {
       void loadOverview().then(setOverview).catch(() => undefined);
+      void loadSiteStatus().then(setSite).catch(() => undefined);
     }, 15000);
     return () => window.clearInterval(tick);
   }, [allowed]);
@@ -185,7 +204,13 @@ export default function AdminModule() {
     setPane('support');
   };
 
-  if (allowed !== true) {
+  const leave = async () => {
+    setAllowed(false);
+    await signOut();
+    window.location.replace(OPS_DENY_URL);
+  };
+
+  if (loading || !user || allowed !== true) {
     return (
       <VentureTheme>
         <div className="vl-admin">
@@ -198,7 +223,7 @@ export default function AdminModule() {
   return (
     <VentureTheme>
     <div className="vl-admin">
-      <ToolChrome admin active="idea" account={displayName} onSignOut={() => void signOut()} />
+      <ToolChrome admin active="idea" account={displayName} onSignOut={() => void leave()} />
       <main className="vl-admin__workspace vl-desk">
         <div className="vl-admin__bar">
           <div>
@@ -224,6 +249,15 @@ export default function AdminModule() {
         {pane === 'desk' && (
           <Overview
             overview={overview}
+            site={site}
+            broadcastDraft={broadcastDraft}
+            busy={busy}
+            onBroadcastDraft={setBroadcastDraft}
+            onSaveSite={(maintenance, broadcast) => void run('site', async () => {
+              const next = await saveSiteStatus(maintenance, broadcast);
+              setSite(next);
+              setBroadcastDraft(next.broadcast);
+            })}
             onOpenPerson={openPerson}
             onOpenCodes={() => setPane('codes')}
             onOpenPeople={() => setPane('people')}
@@ -414,12 +448,22 @@ export default function AdminModule() {
 
 function Overview({
   overview,
+  site,
+  broadcastDraft,
+  busy,
+  onBroadcastDraft,
+  onSaveSite,
   onOpenPerson,
   onOpenPeople,
   onOpenCodes,
   onOpenSupport,
 }: {
   overview: AdminOverview | null;
+  site: SiteStatus | null;
+  broadcastDraft: string;
+  busy: string;
+  onBroadcastDraft: (value: string) => void;
+  onSaveSite: (maintenance: boolean, broadcast: string) => void;
   onOpenPerson: (id: string) => void;
   onOpenPeople: () => void;
   onOpenCodes: () => void;
@@ -428,6 +472,13 @@ function Overview({
   if (!overview) {
     return (
       <div className="vl-desk-board">
+        <SiteOps
+          site={site}
+          broadcastDraft={broadcastDraft}
+          busy={busy}
+          onBroadcastDraft={onBroadcastDraft}
+          onSaveSite={onSaveSite}
+        />
         <p className="vl-admin__empty">
           Desk numbers need the Foundry SQL. Run <code>supabase/migrations/0011_admin_foundry.sql</code> in the Supabase editor, then refresh.
         </p>
@@ -464,12 +515,19 @@ function Overview({
           </li>
         ))}
       </ul>
+      <SiteOps
+        site={site}
+        broadcastDraft={broadcastDraft}
+        busy={busy}
+        onBroadcastDraft={onBroadcastDraft}
+        onSaveSite={onSaveSite}
+      />
       <section className="vl-desk-activity">
         <h2>Latest work</h2>
         {overview.recent.length === 0 ? (
           <p className="vl-admin__empty">Nothing has been run yet.</p>
         ) : (
-          <ul>
+          <ul data-lenis-prevent>
             {overview.recent.map((row: AdminActivity) => (
               <li key={`${row.kind}-${row.id}`}>
                 <button type="button" onClick={() => onOpenPerson(row.user_id)}>
@@ -486,6 +544,83 @@ function Overview({
             ))}
           </ul>
         )}
+      </section>
+    </div>
+  );
+}
+
+function SiteOps({
+  site,
+  broadcastDraft,
+  busy,
+  onBroadcastDraft,
+  onSaveSite,
+}: {
+  site: SiteStatus | null;
+  broadcastDraft: string;
+  busy: string;
+  onBroadcastDraft: (value: string) => void;
+  onSaveSite: (maintenance: boolean, broadcast: string) => void;
+}) {
+  const locked = busy === 'site';
+  const maintenance = Boolean(site?.maintenance);
+  const live = broadcastDraft.trim();
+
+  const toggle = () => {
+    if (!site || locked) return;
+    if (!maintenance && !window.confirm('Close Validate and Grants for everyone except staff? Foundry stays open.')) return;
+    onSaveSite(!maintenance, site.broadcast);
+  };
+
+  return (
+    <div className="vl-desk-ops">
+      <section className={`vl-desk-ops__card${maintenance ? ' is-hot' : ''}`}>
+        <h2>Maintenance</h2>
+        <p>
+          {maintenance
+            ? 'Validate and Grants are closed for everyone except staff.'
+            : 'Turn this on to close Validate and Grants. Foundry stays open.'}
+        </p>
+        <div className="vl-desk-filters">
+          <button type="button" className={!maintenance ? 'is-on' : ''} disabled={!site || locked} onClick={() => maintenance && toggle()}>
+            Off
+          </button>
+          <button type="button" className={maintenance ? 'is-on' : ''} disabled={!site || locked} onClick={() => !maintenance && toggle()}>
+            On
+          </button>
+        </div>
+      </section>
+      <section className="vl-desk-ops__card">
+        <h2>Broadcast</h2>
+        <p>Shows on Validate and Grants until people dismiss it. Leave blank to take it down.</p>
+        <textarea
+          id="vl-broadcast"
+          value={broadcastDraft}
+          maxLength={400}
+          disabled={!site || locked}
+          placeholder="A short note — downtime, a new feature, or anything people should see."
+          onChange={event => onBroadcastDraft(event.target.value)}
+        />
+        <div className="vl-desk-ops__row">
+          <button
+            type="button"
+            className="vl-admin__btn is-solid"
+            disabled={!site || locked || live === (site?.broadcast || '')}
+            onClick={() => onSaveSite(maintenance, live)}
+          >
+            Post
+          </button>
+          <button
+            type="button"
+            className="vl-admin__btn"
+            disabled={!site || locked || !(site?.broadcast)}
+            onClick={() => onSaveSite(maintenance, '')}
+          >
+            Take down
+          </button>
+          <em>{live.length}/400</em>
+        </div>
+        {!site && <p>Site controls need the latest Foundry SQL. Refresh after it has been applied.</p>}
       </section>
     </div>
   );

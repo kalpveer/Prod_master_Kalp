@@ -1,5 +1,5 @@
 import { corsHeaders, json } from '../_shared/cors.ts';
-import { accountFlags, ConfigError, getAdmin, isQuotaError, readQuota, requireUser } from '../_shared/admin.ts';
+import { accountFlags, ConfigError, getAdmin, isQuotaError, readQuota, requireUser, siteBlocksUsers } from '../_shared/admin.ts';
 import { completePickaxe, PickaxeError } from '../_shared/pickaxe.ts';
 import { parseGrantResult } from '../_shared/grantMatch.ts';
 
@@ -23,9 +23,12 @@ Deno.serve(async (req) => {
   try {
     const user = await requireUser(req);
     if (!user) return json({ error: 'Please sign in to continue.' }, 401);
-    const flags = await accountFlags(getAdmin(), user.id);
-    if (flags.banned) return json({ error: 'This account is suspended.' }, 403);
     const admin = getAdmin();
+    const flags = await accountFlags(admin, user.id);
+    if (flags.banned) return json({ error: 'This account is suspended.' }, 403);
+    if (!flags.staff && await siteBlocksUsers(admin)) {
+      return json({ error: 'Productica is under maintenance. Please try again shortly.' }, 503);
+    }
     const body = await req.json().catch(() => ({}));
 
     const venture = clean(body.venture, 400);

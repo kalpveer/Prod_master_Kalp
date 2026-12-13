@@ -10,9 +10,15 @@ export function getAdmin(): SupabaseClient {
 }
 
 export async function accountFlags(admin: SupabaseClient, userId: string) {
-  const { data, error } = await admin.from('profiles').select('banned, god_mode').eq('id', userId).maybeSingle();
-  if (error || !data) return { banned: false, god: false };
-  return { banned: Boolean(data.banned), god: Boolean(data.god_mode) };
+  const { data, error } = await admin.from('profiles').select('banned, god_mode, role').eq('id', userId).maybeSingle();
+  if (error || !data) return { banned: false, god: false, staff: false };
+  const banned = Boolean(data.banned);
+  return { banned, god: Boolean(data.god_mode), staff: data.role === 'admin' && !banned };
+}
+
+export async function siteBlocksUsers(admin: SupabaseClient) {
+  const { data } = await admin.from('site_settings').select('maintenance').eq('id', 1).maybeSingle();
+  return Boolean(data?.maintenance);
 }
 
 export async function requireUser(req: Request): Promise<User | null> {

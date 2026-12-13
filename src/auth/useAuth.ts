@@ -20,6 +20,7 @@ export interface AuthContextValue {
   user: User | null;
   displayName: string | null;
   isAdmin: boolean;
+  roleReady: boolean;
   passwordRecovery: boolean;
   signIn: (identifier: string, password: string) => Promise<string | LoginOtpPending | null>;
   verifyLoginOtp: (challengeId: string, code: string) => Promise<string | null>;

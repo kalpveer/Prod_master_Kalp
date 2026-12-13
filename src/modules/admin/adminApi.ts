@@ -1,5 +1,9 @@
 import { getSupabase } from '../../lib/supabase';
+import { parseSiteStatus } from '../../lib/siteStatus';
 import type { GrantMatch, VentureAnswers } from '../grants/catalog';
+
+export { loadSiteStatus } from '../../lib/siteStatus';
+export type { SiteStatus } from '../../lib/siteStatus';
 
 export interface AdminAccount {
   id: string;
@@ -266,4 +270,13 @@ export async function saveCode(input: { code: string; module: SlotCode['module']
 export async function deleteCode(code: string) {
   const { error } = await getSupabase().rpc('admin_delete_code', { p_code: code });
   if (error) throw new Error(fail(error, 'Could not delete that code.'));
+}
+
+export async function saveSiteStatus(maintenance: boolean, broadcast: string) {
+  const { data, error } = await getSupabase().rpc('admin_set_site_status', {
+    p_maintenance: maintenance,
+    p_broadcast: broadcast,
+  });
+  if (error) throw new Error(fail(error, 'Could not update the site notice.'));
+  return parseSiteStatus(data);
 }

@@ -10,10 +10,12 @@ import {
   type VentureTool,
 } from '../modules/venture/landingGate';
 import { VentureTheme } from '../modules/venture/theme';
+import { MaintenanceScreen, SiteBanners, useSiteStatus } from '../modules/venture/SiteNotice';
 
 // Landing stays up for signed-in people too. Entering the tool, or a direct report link, leaves it.
 export default function AuthGate({ title, landing, children }: { title: string; landing?: VentureTool; children: ReactNode }) {
-  const { configured, loading, session, passwordRecovery } = useAuth();
+  const { configured, loading, session, passwordRecovery, isAdmin, roleReady, signOut } = useAuth();
+  const { status, ready: siteReady } = useSiteStatus();
   const [askedToEnter, setAskedToEnter] = useState(() => !landing || shouldOpenWorkspace(landing));
   const showLanding = Boolean(landing) && !askedToEnter && !passwordRecovery;
 
@@ -33,6 +35,8 @@ export default function AuthGate({ title, landing, children }: { title: string; 
     setAskedToEnter(true);
   };
 
+  const waiting = loading || (Boolean(session) && !roleReady) || !siteReady;
+
   const screen = showLanding && landing ? (
     <ToolLanding
       kind={landing}
@@ -50,15 +54,22 @@ export default function AuthGate({ title, landing, children }: { title: string; 
           </p>
         </div>
       </div>
-  ) : loading ? (
+  ) : waiting ? (
       <div className="min-h-screen bg-black flex items-center justify-center">
         <span className="w-5 h-5 rounded-full border-2 border-white/20 border-t-white animate-spin" aria-label="Loading" />
       </div>
   ) : !session || passwordRecovery ? (
     <LoginScreen title={title} active={landing === 'grants' ? 'grants' : 'idea'} />
+  ) : status.maintenance && !isAdmin ? (
+    <MaintenanceScreen onSignOut={() => void signOut()} />
   ) : (
     <>{children}</>
   );
 
-  return <VentureTheme>{screen}</VentureTheme>;
+  return (
+    <VentureTheme>
+      <SiteBanners status={status} staff={isAdmin} />
+      {screen}
+    </VentureTheme>
+  );
 }

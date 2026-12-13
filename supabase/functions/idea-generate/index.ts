@@ -1,5 +1,5 @@
 import { corsHeaders, json } from '../_shared/cors.ts';
-import { accountFlags, ConfigError, getAdmin, isQuotaError, readQuota, requireUser } from '../_shared/admin.ts';
+import { accountFlags, ConfigError, getAdmin, isQuotaError, readQuota, requireUser, siteBlocksUsers } from '../_shared/admin.ts';
 import { completePickaxe, PickaxeError } from '../_shared/pickaxe.ts';
 
 const DAILY_LIMIT = Math.max(1, Number(Deno.env.get('IDEA_DAILY_LIMIT')) || 5);
@@ -60,6 +60,9 @@ Deno.serve(async (req) => {
     const admin = getAdmin();
     const flags = await accountFlags(admin, user.id);
     if (flags.banned) return json({ error: 'This account is suspended.' }, 403);
+    if (!flags.staff && await siteBlocksUsers(admin)) {
+      return json({ error: 'Productica is under maintenance. Please try again shortly.' }, 503);
+    }
     const staleBefore = new Date(Date.now() - STALE_MS).toISOString();
     await admin
       .from('idea_reports')
