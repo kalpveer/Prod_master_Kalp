@@ -6,6 +6,7 @@ import type { IdeaReportSummary } from '../idea/types';
 import { extractApplyLinks, isHttpUrl, linkifyMarkdown } from './linkify';
 import { prepareGrantReport } from './reportMarkdown';
 import type { GrantMatch } from './catalog';
+import { resolveSchemeHref } from '../../../api/_lib/schemeLinks';
 
 interface Props {
   busy: boolean;
@@ -153,7 +154,8 @@ function LaterBlock({ matches, defaultOpen }: { matches: GrantMatch[]; defaultOp
 }
 
 function MatchRow({ match, index, quiet }: { match: GrantMatch; index: number; quiet?: boolean }) {
-  const href = isHttpUrl(match.scheme.href) ? match.scheme.href : null;
+  const resolved = resolveSchemeHref(match.scheme.name, match.scheme.href);
+  const href = isHttpUrl(resolved) ? resolved : null;
   const later = match.status === 'later' || quiet;
   const step = match.scheme.kind === 'step';
   const action = later ? 'Read official page' : step ? 'Do this first' : 'Apply on official site';

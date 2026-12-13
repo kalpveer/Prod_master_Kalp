@@ -1,4 +1,7 @@
+import { repairGrantReportLinks } from './schemeLinks.js';
+
 /** Plain-text cleanup for Pickaxe grant write-ups before markdown render. */
+
 const URL_US = '\uE000';
 
 export function prepareGrantReport(text: string): string {
@@ -31,7 +34,7 @@ export function prepareGrantReport(text: string): string {
     })
     .join('\n');
 
-  return s.replace(/\n{3,}/g, '\n\n').trim();
+  return repairGrantReportLinks(s.replace(/\n{3,}/g, '\n\n').trim());
 }
 
 function normalizeLatex(s: string): string {

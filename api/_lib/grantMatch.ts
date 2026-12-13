@@ -1,5 +1,6 @@
 /* eslint-disable */
 import { prepareGrantReport } from './grantReport.js';
+import { repairGrantReportLinks, resolveSchemeHref } from './schemeLinks.js';
 
 export interface GrantInput {
   venture: string;
@@ -54,7 +55,10 @@ export function parseGrantResult(raw: string): { report: string; items: GrantMat
   const list = Array.isArray(parsed) ? parsed : parsed?.matches || parsed?.grants || parsed?.schemes || parsed?.items;
   if (!Array.isArray(list)) return { report: prepareGrantReport(report), items: [] };
   const narrative = typeof parsed?.report === 'string' ? parsed.report : report;
-  return { report: prepareGrantReport(narrative), items: list.flatMap(normalizeMatch) };
+  return {
+    report: repairGrantReportLinks(prepareGrantReport(narrative)),
+    items: list.flatMap(normalizeMatch),
+  };
 }
 
 function extractJson(text: string): any {
@@ -82,7 +86,7 @@ function normalizeMatch(row: any): GrantMatch[] {
       name,
       provider: String(row.provider || row.agency || row.ministry || '').trim() || 'Public scheme',
       summary: String(row.summary || row.description || row.about || '').trim(),
-      href: String(row.href || row.url || row.link || '').trim() || 'https://www.startupindia.gov.in/',
+      href: resolveSchemeHref(name, String(row.href || row.url || row.link || '')),
       kind: String(row.kind || '').toLowerCase() === 'step' ? 'step' : 'grant',
     },
     status: later ? 'later' : 'ready',

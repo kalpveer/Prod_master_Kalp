@@ -111,6 +111,7 @@ Deno.serve(async (req) => {
         : '',
       '',
       'Write the report in plain English for founders. Do not use LaTeX or $...$ math. Use ≤ and → as normal characters. Do not wrap words in underscores. Every bullet must include readable text, not a URL alone.',
+      'For apply links, copy the catalog URL exactly. Do not invent, shorten, or guess a URL. If a scheme is not in the catalog, link the ministry homepage instead of a made-up path.',
     ].filter(Boolean).join('\n');
 
     const raw = await completePickaxe(Deno.env.get('PICKAXE_GRANTS_DEPLOYMENT_ID'), message, user.id);
