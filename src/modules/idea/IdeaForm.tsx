@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { ArrowRight, Check } from 'lucide-react';
 import DeckDropzone from './DeckDropzone';
-import { REVENUE_STAGE, STAGES, type IdeaAnswers } from './types';
+import { clipWords, IDEA_WORD_LIMITS, REVENUE_STAGE, STAGES, wordCount, type IdeaAnswers } from './types';
 
 export type FormBusy = null | 'uploading' | 'starting';
 
@@ -45,6 +45,7 @@ export default function IdeaForm({ initial, busy, error, blocked, onSubmit }: Pr
   const disabled = busy !== null || Boolean(blocked);
 
   const set = (k: keyof IdeaAnswers) => (v: string) => setA(p => ({ ...p, [k]: v }));
+  const setWords = (k: keyof typeof IDEA_WORD_LIMITS) => (v: string) => set(k)(clipWords(v, IDEA_WORD_LIMITS[k]));
   const problems = {
     startupName: a.startupName.trim().length < MIN.startupName ? 'Name your startup.' : '',
     idea: a.idea.trim().length < MIN.idea ? 'Describe your idea in a bit more detail (a couple of sentences).' : '',
@@ -87,25 +88,28 @@ export default function IdeaForm({ initial, busy, error, blocked, onSubmit }: Pr
 
       <Field n="02" label="The idea" hint="What it is, and the problem it solves.">
         <textarea
-          value={a.idea} onChange={e => set('idea')(e.target.value)} disabled={disabled} rows={4} maxLength={4000}
+          value={a.idea} onChange={e => setWords('idea')(e.target.value)} disabled={disabled} rows={4}
           placeholder="e.g. An app that tells freelancers how much they can safely withdraw each week…" className={area} data-lenis-prevent
         />
+        <WordLimit value={a.idea} max={IDEA_WORD_LIMITS.idea} />
         {showErr('idea')}
       </Field>
 
       <Field n="03" label="Who is it for?" hint="Who they are, and where they are.">
         <textarea
-          value={a.audience} onChange={e => set('audience')(e.target.value)} disabled={disabled} rows={3} maxLength={1500}
+          value={a.audience} onChange={e => setWords('audience')(e.target.value)} disabled={disabled} rows={3}
           placeholder="e.g. Solo freelancers and creators in the US and UK with irregular income" className={area} data-lenis-prevent
         />
+        <WordLimit value={a.audience} max={IDEA_WORD_LIMITS.audience} />
         {showErr('audience')}
       </Field>
 
       <Field n="04" label="What is different?" hint="Why someone would pick this.">
         <textarea
-          value={a.different} onChange={e => set('different')(e.target.value)} disabled={disabled} rows={3} maxLength={3000}
+          value={a.different} onChange={e => setWords('different')(e.target.value)} disabled={disabled} rows={3}
           placeholder="e.g. One safe-to-withdraw number tied to real income, with automatic tax set-asides" className={area} data-lenis-prevent
         />
+        <WordLimit value={a.different} max={IDEA_WORD_LIMITS.different} />
         {showErr('different')}
       </Field>
 
@@ -132,11 +136,12 @@ export default function IdeaForm({ initial, busy, error, blocked, onSubmit }: Pr
         <div className="rounded-2xl border border-white/15 bg-white/[0.04] p-5 md:p-6">
           <Field n="06" label="Revenue" hint="Unlocked because you are generating revenue. How much you make now — a range or monthly figure is fine.">
             <input
-              value={a.revenue} onChange={e => set('revenue')(e.target.value)} disabled={disabled} maxLength={200}
+              value={a.revenue} onChange={e => setWords('revenue')(e.target.value)} disabled={disabled}
               placeholder="e.g. ₹40,000 a month, or ₹8 lakh last year"
               className={underline}
               autoFocus
             />
+            <WordLimit value={a.revenue} max={IDEA_WORD_LIMITS.revenue} />
             {showErr('revenue')}
           </Field>
         </div>
@@ -163,5 +168,14 @@ export default function IdeaForm({ initial, busy, error, blocked, onSubmit }: Pr
 
       {error && <p role="alert" className="text-sm text-red-500 -mt-4">{error}</p>}
     </form>
+  );
+}
+
+function WordLimit({ value, max }: { value: string; max: number }) {
+  const n = wordCount(value);
+  return (
+    <p className={`text-[11px] font-mono text-right ${n >= max ? 'text-white/70' : 'text-white/30'}`}>
+      {n} / {max} words
+    </p>
   );
 }

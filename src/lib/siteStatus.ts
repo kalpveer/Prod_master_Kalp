@@ -1,13 +1,20 @@
 import { getSupabase, isSupabaseConfigured } from './supabase';
 
+export type BroadcastStyle = 'banner' | 'toast';
+
 export interface SiteStatus {
   maintenance: boolean;
   broadcast: string;
+  broadcastStyle: BroadcastStyle;
   updated_at: string | null;
 }
 
 export function emptySiteStatus(): SiteStatus {
-  return { maintenance: false, broadcast: '', updated_at: null };
+  return { maintenance: false, broadcast: '', broadcastStyle: 'banner', updated_at: null };
+}
+
+function asStyle(value: unknown): BroadcastStyle {
+  return value === 'toast' ? 'toast' : 'banner';
 }
 
 export function parseSiteStatus(data: unknown): SiteStatus {
@@ -15,6 +22,7 @@ export function parseSiteStatus(data: unknown): SiteStatus {
   return {
     maintenance: Boolean(raw.maintenance),
     broadcast: String(raw.broadcast || '').trim(),
+    broadcastStyle: asStyle(raw.broadcast_style ?? raw.broadcastStyle),
     updated_at: raw.updated_at ? String(raw.updated_at) : null,
   };
 }

@@ -1,9 +1,9 @@
 import { getSupabase } from '../../lib/supabase';
-import { parseSiteStatus } from '../../lib/siteStatus';
+import { parseSiteStatus, type BroadcastStyle } from '../../lib/siteStatus';
 import type { GrantMatch, VentureAnswers } from '../grants/catalog';
 
 export { loadSiteStatus } from '../../lib/siteStatus';
-export type { SiteStatus } from '../../lib/siteStatus';
+export type { BroadcastStyle, SiteStatus } from '../../lib/siteStatus';
 
 export interface AdminAccount {
   id: string;
@@ -272,10 +272,11 @@ export async function deleteCode(code: string) {
   if (error) throw new Error(fail(error, 'Could not delete that code.'));
 }
 
-export async function saveSiteStatus(maintenance: boolean, broadcast: string) {
+export async function saveSiteStatus(maintenance: boolean, broadcast: string, style: BroadcastStyle = 'banner') {
   const { data, error } = await getSupabase().rpc('admin_set_site_status', {
     p_maintenance: maintenance,
     p_broadcast: broadcast,
+    p_style: style,
   });
   if (error) throw new Error(fail(error, 'Could not update the site notice.'));
   return parseSiteStatus(data);

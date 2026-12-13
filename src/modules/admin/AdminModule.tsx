@@ -22,6 +22,7 @@ import {
   type AdminAccount as Account,
   type AdminActivity,
   type AdminOverview,
+  type BroadcastStyle,
   type SiteStatus,
   type SlotCode,
 } from './adminApi';
@@ -83,6 +84,7 @@ export default function AdminModule() {
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [site, setSite] = useState<SiteStatus | null>(null);
   const [broadcastDraft, setBroadcastDraft] = useState('');
+  const [broadcastStyle, setBroadcastStyle] = useState<BroadcastStyle>('banner');
   const [codeForm, setCodeForm] = useState(emptyCode);
   const [supportFocus, setSupportFocus] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -108,6 +110,7 @@ export default function AdminModule() {
     if (notice) {
       setSite(notice);
       setBroadcastDraft(notice.broadcast);
+      setBroadcastStyle(notice.broadcastStyle);
     }
     setDrafts({});
     setPicked(current => (current && people.some(person => person.id === current) ? current : people[0]?.id ?? null));
@@ -251,12 +254,15 @@ export default function AdminModule() {
             overview={overview}
             site={site}
             broadcastDraft={broadcastDraft}
+            broadcastStyle={broadcastStyle}
             busy={busy}
             onBroadcastDraft={setBroadcastDraft}
-            onSaveSite={(maintenance, broadcast) => void run('site', async () => {
-              const next = await saveSiteStatus(maintenance, broadcast);
+            onBroadcastStyle={setBroadcastStyle}
+            onSaveSite={(maintenance, broadcast, style) => void run('site', async () => {
+              const next = await saveSiteStatus(maintenance, broadcast, style);
               setSite(next);
               setBroadcastDraft(next.broadcast);
+              setBroadcastStyle(next.broadcastStyle);
             })}
             onOpenPerson={openPerson}
             onOpenCodes={() => setPane('codes')}
@@ -450,8 +456,10 @@ function Overview({
   overview,
   site,
   broadcastDraft,
+  broadcastStyle,
   busy,
   onBroadcastDraft,
+  onBroadcastStyle,
   onSaveSite,
   onOpenPerson,
   onOpenPeople,
@@ -461,9 +469,11 @@ function Overview({
   overview: AdminOverview | null;
   site: SiteStatus | null;
   broadcastDraft: string;
+  broadcastStyle: BroadcastStyle;
   busy: string;
   onBroadcastDraft: (value: string) => void;
-  onSaveSite: (maintenance: boolean, broadcast: string) => void;
+  onBroadcastStyle: (value: BroadcastStyle) => void;
+  onSaveSite: (maintenance: boolean, broadcast: string, style: BroadcastStyle) => void;
   onOpenPerson: (id: string) => void;
   onOpenPeople: () => void;
   onOpenCodes: () => void;
@@ -475,8 +485,10 @@ function Overview({
         <SiteOps
           site={site}
           broadcastDraft={broadcastDraft}
+          broadcastStyle={broadcastStyle}
           busy={busy}
           onBroadcastDraft={onBroadcastDraft}
+          onBroadcastStyle={onBroadcastStyle}
           onSaveSite={onSaveSite}
         />
         <p className="vl-admin__empty">
@@ -518,8 +530,10 @@ function Overview({
       <SiteOps
         site={site}
         broadcastDraft={broadcastDraft}
+        broadcastStyle={broadcastStyle}
         busy={busy}
         onBroadcastDraft={onBroadcastDraft}
+        onBroadcastStyle={onBroadcastStyle}
         onSaveSite={onSaveSite}
       />
       <section className="vl-desk-activity">
@@ -552,15 +566,19 @@ function Overview({
 function SiteOps({
   site,
   broadcastDraft,
+  broadcastStyle,
   busy,
   onBroadcastDraft,
+  onBroadcastStyle,
   onSaveSite,
 }: {
   site: SiteStatus | null;
   broadcastDraft: string;
+  broadcastStyle: BroadcastStyle;
   busy: string;
   onBroadcastDraft: (value: string) => void;
-  onSaveSite: (maintenance: boolean, broadcast: string) => void;
+  onBroadcastStyle: (value: BroadcastStyle) => void;
+  onSaveSite: (maintenance: boolean, broadcast: string, style: BroadcastStyle) => void;
 }) {
   const locked = busy === 'site';
   const maintenance = Boolean(site?.maintenance);
@@ -569,8 +587,16 @@ function SiteOps({
   const toggle = () => {
     if (!site || locked) return;
     if (!maintenance && !window.confirm('Close Validate and Grants for everyone except staff? Foundry stays open.')) return;
-    onSaveSite(!maintenance, site.broadcast);
+    onSaveSite(!maintenance, site.broadcast, broadcastStyle);
   };
+
+  const pickStyle = (next: BroadcastStyle) => {
+    if (!site || locked || next === broadcastStyle) return;
+    onBroadcastStyle(next);
+    if (site.broadcast && live === site.broadcast) onSaveSite(maintenance, site.broadcast, next);
+  };
+
+  const posted = live === (site?.broadcast || '') && broadcastStyle === (site?.broadcastStyle || 'banner');
 
   return (
     <div className="vl-desk-ops">
@@ -592,7 +618,15 @@ function SiteOps({
       </section>
       <section className="vl-desk-ops__card">
         <h2>Broadcast</h2>
-        <p>Shows on Validate and Grants until people dismiss it. Leave blank to take it down.</p>
+        <p>Banner stays at the top until they dismiss it. Toast pops up in the corner and fades after a few seconds.</p>
+        <div className="vl-desk-filters">
+          <button type="button" className={broadcastStyle === 'banner' ? 'is-on' : ''} disabled={!site || locked} onClick={() => pickStyle('banner')}>
+            Banner
+          </button>
+          <button type="button" className={broadcastStyle === 'toast' ? 'is-on' : ''} disabled={!site || locked} onClick={() => pickStyle('toast')}>
+            Toast
+          </button>
+        </div>
         <textarea
           id="vl-broadcast"
           value={broadcastDraft}
@@ -605,8 +639,8 @@ function SiteOps({
           <button
             type="button"
             className="vl-admin__btn is-solid"
-            disabled={!site || locked || live === (site?.broadcast || '')}
-            onClick={() => onSaveSite(maintenance, live)}
+            disabled={!site || locked || !live || posted}
+            onClick={() => onSaveSite(maintenance, live, broadcastStyle)}
           >
             Post
           </button>
@@ -614,7 +648,7 @@ function SiteOps({
             type="button"
             className="vl-admin__btn"
             disabled={!site || locked || !(site?.broadcast)}
-            onClick={() => onSaveSite(maintenance, '')}
+            onClick={() => onSaveSite(maintenance, '', broadcastStyle)}
           >
             Take down
           </button>

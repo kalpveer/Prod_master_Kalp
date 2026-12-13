@@ -47,6 +47,24 @@ export const REVENUE_STAGE = 'Generating revenue';
 /** Free validations saved on the account. Keep in sync with FREE_LIMIT in supabase/functions/idea-generate. */
 export const FREE_IDEA_LIMIT = 3;
 
+/** Generous caps for the Validate form. Keep in sync with idea-generate. */
+export const IDEA_WORD_LIMITS = {
+  idea: 300,
+  audience: 100,
+  different: 150,
+  revenue: 40,
+} as const;
+
+export function wordCount(text: string) {
+  const trimmed = text.trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}
+
+export function clipWords(text: string, max: number) {
+  if (wordCount(text) <= max) return text;
+  return text.trim().split(/\s+/).slice(0, max).join(' ');
+}
+
 // Must match the idea-generate function and the storage bucket limits.
 export const DECK_MAX_BYTES = 10 * 1024 * 1024;
 /** A run that has been "running" longer than this is treated as dead (the server uses the same cutoff). */

@@ -3,9 +3,10 @@ import { isSupabaseConfigured } from '../../lib/supabase';
 import { emptySiteStatus, loadSiteStatus, type SiteStatus } from '../../lib/siteStatus';
 
 const SEEN_KEY = 'productica.broadcast.seen';
+const TOAST_MS = 10000;
 
 function seenToken(status: SiteStatus) {
-  return `${status.updated_at || ''}|${status.broadcast}`;
+  return `${status.updated_at || ''}|${status.broadcast}|${status.broadcastStyle}`;
 }
 
 function alreadySeen(status: SiteStatus) {
@@ -57,7 +58,7 @@ export function SiteBanners({
 
   useEffect(() => {
     setHidden(alreadySeen(status));
-  }, [status.broadcast, status.updated_at]);
+  }, [status.broadcast, status.broadcastStyle, status.updated_at]);
 
   const dismiss = () => {
     try {
@@ -68,6 +69,14 @@ export function SiteBanners({
     setHidden(true);
   };
 
+  const toast = Boolean(status.broadcast) && !hidden && status.broadcastStyle === 'toast';
+
+  useEffect(() => {
+    if (!toast) return;
+    const hide = window.setTimeout(dismiss, TOAST_MS);
+    return () => window.clearTimeout(hide);
+  }, [toast, status.updated_at, status.broadcast]);
+
   return (
     <>
       {status.maintenance && staff && (
@@ -75,8 +84,17 @@ export function SiteBanners({
           Maintenance is on. Validate and Grants are closed for everyone else.
         </div>
       )}
-      {status.broadcast && !hidden && (
+      {status.broadcast && !hidden && status.broadcastStyle !== 'toast' && (
         <div className="vl-site-banner" role="status">
+          <p>{status.broadcast}</p>
+          <button type="button" onClick={dismiss}>
+            Dismiss
+          </button>
+        </div>
+      )}
+      {toast && (
+        <div className="vl-site-toast" role="status">
+          <p className="vl-desk-kicker">Productica</p>
           <p>{status.broadcast}</p>
           <button type="button" onClick={dismiss}>
             Dismiss

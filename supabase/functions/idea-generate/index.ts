@@ -9,7 +9,12 @@ const BUCKET = 'pitch-decks';
 const STAGES = ['Just an idea', 'Researching & validating', 'Building a prototype', 'Early users', 'Generating revenue'];
 const MAX_DECK_CHARS = 15000;
 
+const WORD_LIMITS = { idea: 300, audience: 100, different: 150, revenue: 40 } as const;
 const clean = (v: unknown, max: number) => String(v ?? '').replace(/\u0000/g, '').trim().slice(0, max);
+const words = (s: string) => {
+  const t = s.trim();
+  return t ? t.split(/\s+/).length : 0;
+};
 const safeJson = (s: string) => {
   try {
     return JSON.parse(s);
@@ -49,6 +54,10 @@ Deno.serve(async (req) => {
     if (idea.length < 20) return json({ error: 'Describe your idea in a bit more detail.' }, 400);
     if (audience.length < 3) return json({ error: 'Tell us who the product is for.' }, 400);
     if (different.length < 5) return json({ error: 'Tell us what makes your solution different.' }, 400);
+    if (words(idea) > WORD_LIMITS.idea) return json({ error: `Keep the idea under ${WORD_LIMITS.idea} words.` }, 400);
+    if (words(audience) > WORD_LIMITS.audience) return json({ error: `Keep the audience under ${WORD_LIMITS.audience} words.` }, 400);
+    if (words(different) > WORD_LIMITS.different) return json({ error: `Keep what is different under ${WORD_LIMITS.different} words.` }, 400);
+    if (words(revenue) > WORD_LIMITS.revenue) return json({ error: `Keep revenue under ${WORD_LIMITS.revenue} words.` }, 400);
     if (!STAGES.includes(stage)) return json({ error: 'Pick your current stage.' }, 400);
     if (stage === 'Generating revenue' && revenue.length < 2) {
       return json({ error: 'Say how much revenue you make, even roughly.' }, 400);
