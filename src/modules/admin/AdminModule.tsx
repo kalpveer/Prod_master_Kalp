@@ -274,7 +274,6 @@ export default function AdminModule() {
               setBroadcastStyle(next.broadcastStyle);
             })}
             onOpenPerson={openPerson}
-            onOpenCodes={() => setPane('codes')}
             onOpenInvoices={() => setPane('invoices')}
             onOpenPeople={() => setPane('people')}
             onOpenSupport={() => openSupport()}
@@ -481,7 +480,6 @@ function Overview({
   onSaveSite,
   onOpenPerson,
   onOpenPeople,
-  onOpenCodes,
   onOpenInvoices,
   onOpenSupport,
 }: {
@@ -495,7 +493,6 @@ function Overview({
   onSaveSite: (maintenance: boolean, broadcast: string, style: BroadcastStyle) => void;
   onOpenPerson: (id: string) => void;
   onOpenPeople: () => void;
-  onOpenCodes: () => void;
   onOpenInvoices: () => void;
   onOpenSupport: () => void;
 }) {
