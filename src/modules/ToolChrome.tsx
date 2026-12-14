@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LogOut, Moon, Plus, Sun } from 'lucide-react';
+import { ChevronDown, LogOut, Moon, Plus, Receipt, Sun } from 'lucide-react';
 import { OPS_PATH } from './admin/opsPath';
 import { clearLandingSeen, VENTURE_LANDING_SYNC, type VentureTool } from './venture/landingGate';
 import ProducticaLogo from './venture/ProducticaLogo';
 import ToolSwitch from './venture/ToolSwitch';
 import SlotDialog from './venture/SlotDialog';
+import PaymentsPanel from './venture/PaymentsPanel';
 import SupportPanel from './support/SupportPanel';
 import { openSupportPanel } from './support/openSupport';
+import { openPaymentsPanel } from './venture/openPayments';
 import { openSlotDialog } from './venture/slots';
 import { useVentureTheme } from './venture/theme';
 import { useAuth } from '../auth/useAuth';
@@ -83,6 +85,12 @@ export default function ToolChrome({ active, account, onSignOut, admin }: Props)
                   </a>
                 )}
                 {!admin && (
+                  <button type="button" role="menuitem" onClick={() => { setOpen(false); openPaymentsPanel(); }}>
+                    <Receipt size={15} aria-hidden />
+                    Payments
+                  </button>
+                )}
+                {!admin && (
                   <button type="button" role="menuitem" onClick={() => { setOpen(false); openSupportPanel(); }}>
                     Help
                   </button>
@@ -102,6 +110,7 @@ export default function ToolChrome({ active, account, onSignOut, admin }: Props)
       </div>
     </header>
     {!admin && <SlotDialog module={active} />}
+    {!admin && <PaymentsPanel />}
     {!admin && <SupportPanel tool={active} />}
     </>
   );

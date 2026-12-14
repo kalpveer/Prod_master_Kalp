@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../auth/useAuth';
 import ToolChrome from '../ToolChrome';
+import { asPaidOrder, buyerFromAccount, downloadInvoice } from '../venture/invoice';
 import { VentureTheme } from '../venture/theme';
 import AdminAccount from './AdminAccount';
 import AdminSupport from './AdminSupport';
@@ -11,6 +12,7 @@ import {
   deleteCode,
   listAccounts,
   listCodes,
+  listInvoices,
   loadOverview,
   loadSiteStatus,
   saveCode,
@@ -21,6 +23,7 @@ import {
   setSlots,
   type AdminAccount as Account,
   type AdminActivity,
+  type AdminInvoice,
   type AdminOverview,
   type BroadcastStyle,
   type SiteStatus,
@@ -34,7 +37,7 @@ interface SlotDraft {
   grantsUsed: string;
 }
 
-type Pane = 'desk' | 'people' | 'codes' | 'support';
+type Pane = 'desk' | 'people' | 'codes' | 'support' | 'invoices';
 type Filter = 'all' | 'staff' | 'suspended' | 'unlimited';
 
 const emptyCode = { code: '', module: 'any' as SlotCode['module'], slots: '10', max: '1' };
@@ -81,6 +84,7 @@ export default function AdminModule() {
   const [picked, setPicked] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, SlotDraft>>({});
   const [codes, setCodes] = useState<SlotCode[] | null>(null);
+  const [invoices, setInvoices] = useState<AdminInvoice[] | null>(null);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [site, setSite] = useState<SiteStatus | null>(null);
   const [broadcastDraft, setBroadcastDraft] = useState('');
@@ -98,14 +102,16 @@ export default function AdminModule() {
   }, []);
 
   const load = useCallback(async (search: string) => {
-    const [people, saved, desk, notice] = await Promise.all([
+    const [people, saved, desk, notice, bills] = await Promise.all([
       listAccounts(search),
       listCodes(),
       loadOverview().catch(() => null),
       loadSiteStatus().catch(() => null),
+      listInvoices().catch(() => null),
     ]);
     setAccounts(people);
     setCodes(saved);
+    if (bills) setInvoices(bills);
     if (desk) setOverview(desk);
     if (notice) {
       setSite(notice);
@@ -244,6 +250,9 @@ export default function AdminModule() {
               <button type="button" role="tab" aria-selected={pane === 'codes'} className={pane === 'codes' ? 'is-on' : ''} onClick={() => setPane('codes')}>
                 Codes{codes ? ` ${codes.length}` : ''}
               </button>
+              <button type="button" role="tab" aria-selected={pane === 'invoices'} className={pane === 'invoices' ? 'is-on' : ''} onClick={() => setPane('invoices')}>
+                Invoices{invoices ? ` ${invoices.length}` : ''}
+              </button>
             </div>
           </div>
           {error && <p className="vl-admin__error" role="alert">{error}</p>}
@@ -266,6 +275,7 @@ export default function AdminModule() {
             })}
             onOpenPerson={openPerson}
             onOpenCodes={() => setPane('codes')}
+            onOpenInvoices={() => setPane('invoices')}
             onOpenPeople={() => setPane('people')}
             onOpenSupport={() => openSupport()}
           />
@@ -347,6 +357,7 @@ export default function AdminModule() {
                 <AdminAccount
                   key={selected.id}
                   account={selected}
+                  invoices={(invoices ?? []).filter(row => row.user_id === selected.id)}
                   draft={drafts[selected.id] ?? draftFrom(selected)}
                   mine={selected.id === user?.id}
                   busy={busy}
@@ -367,6 +378,13 @@ export default function AdminModule() {
               )}
             </section>
           </div>
+        )}
+
+        {pane === 'invoices' && (
+          <InvoiceDesk
+            invoices={invoices}
+            onOpenPerson={openPerson}
+          />
         )}
 
         {pane === 'codes' && (
@@ -464,6 +482,7 @@ function Overview({
   onOpenPerson,
   onOpenPeople,
   onOpenCodes,
+  onOpenInvoices,
   onOpenSupport,
 }: {
   overview: AdminOverview | null;
@@ -477,6 +496,7 @@ function Overview({
   onOpenPerson: (id: string) => void;
   onOpenPeople: () => void;
   onOpenCodes: () => void;
+  onOpenInvoices: () => void;
   onOpenSupport: () => void;
 }) {
   if (!overview) {
@@ -502,7 +522,7 @@ function Overview({
     { label: 'People', value: overview.people, note: `${overview.admins} staff · ${overview.banned} suspended`, onClick: onOpenPeople },
     { label: 'Validations', value: overview.validations, note: `${overview.validations_done} finished` },
     { label: 'Grant matches', value: overview.grants, note: 'Saved shortlists' },
-    { label: 'Paid orders', value: overview.paid_orders, note: `${overview.codes_active} live codes`, onClick: onOpenCodes },
+    { label: 'Paid orders', value: overview.paid_orders, note: `${overview.codes_active} live codes`, onClick: onOpenInvoices },
     { label: 'Support', value: overview.support_unread, note: `${overview.support_open} waiting on staff`, onClick: onOpenSupport },
   ];
 
@@ -658,4 +678,56 @@ function SiteOps({
       </section>
     </div>
   );
+}
+
+function InvoiceDesk({
+  invoices,
+  onOpenPerson,
+}: {
+  invoices: AdminInvoice[] | null;
+  onOpenPerson: (id: string) => void;
+}) {
+  if (invoices === null) {
+    return <p className="vl-admin__empty">Loading invoices…</p>;
+  }
+  if (invoices.length === 0) {
+    return <p className="vl-admin__empty">No paid invoices yet.</p>;
+  }
+  return (
+    <section className="vl-admin__codes" aria-label="Invoices">
+      <p className="vl-admin__hint">Paid slot packs. Opening an invoice uses the same file the customer downloads.</p>
+      <ul className="vl-admin__code-list vl-invoice-list" data-lenis-prevent>
+        {invoices.map(row => (
+          <li key={row.id}>
+            <button type="button" className="vl-invoice-list__who" onClick={() => onOpenPerson(row.user_id)}>
+              <strong>{row.invoice_no || row.id.slice(0, 8)}</strong>
+              <span>
+                {row.username ? `@${row.username}` : row.email || 'Unknown'}
+                {' · '}
+                {row.module === 'grants' ? 'Grants' : 'Validate'}
+                {' · '}
+                {row.slots} {row.slots === 1 ? 'slot' : 'slots'}
+                {' · '}
+                {rupees(row.amount_paise)}
+              </span>
+            </button>
+            <em>{when(row.paid_at || row.created_at)}</em>
+            <button
+              type="button"
+              className="vl-admin__btn"
+              onClick={() => {
+                downloadInvoice(asPaidOrder(row), buyerFromAccount(row));
+              }}
+            >
+              Invoice
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function rupees(paise: number) {
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(paise / 100);
 }

@@ -101,6 +101,14 @@ export interface AdminOrder {
   provider: string | null;
   provider_order_id: string | null;
   provider_payment_id: string | null;
+  invoice_no?: string | null;
+}
+
+export interface AdminInvoice extends AdminOrder {
+  user_id: string;
+  email: string | null;
+  username: string | null;
+  phone: string | null;
 }
 
 export interface AdminRedemption {
@@ -270,6 +278,12 @@ export async function saveCode(input: { code: string; module: SlotCode['module']
 export async function deleteCode(code: string) {
   const { error } = await getSupabase().rpc('admin_delete_code', { p_code: code });
   if (error) throw new Error(fail(error, 'Could not delete that code.'));
+}
+
+export async function listInvoices() {
+  const { data, error } = await getSupabase().rpc('admin_list_invoices');
+  if (error) throw new Error(fail(error, 'Could not load invoices.'));
+  return rows<AdminInvoice>(data);
 }
 
 export async function saveSiteStatus(maintenance: boolean, broadcast: string, style: BroadcastStyle = 'banner') {

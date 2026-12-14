@@ -8,6 +8,7 @@ import { markWorkspaceOpen } from '../venture/landingGate';
 import { readWorkspace, writeWorkspace } from '../workspace';
 import { grantsApi } from '../grants/grantsApi';
 import { SlotPlus } from '../venture/SlotDialog';
+import { openPaymentsPanel } from '../venture/openPayments';
 import { openSlotDialog, SLOTS_CHANGED, type AccountQuota } from '../venture/slots';
 import IdeaForm, { type FormBusy } from './IdeaForm';
 import ReportView from './ReportView';
@@ -199,9 +200,14 @@ export default function IdeaModule() {
               <Allowance quota={accountQuota} />
             </div>
             <div className="mx-5 mt-4 border-t border-white/10" />
-            <div className="px-5 pt-4">
-              <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-white/30">Your validations</p>
-              <p className="mt-1 text-sm text-white/40">Saved on this account.</p>
+            <div className="px-5 pt-4 flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-white/30">Your validations</p>
+                <p className="mt-1 text-sm text-white/40">Saved on this account.</p>
+              </div>
+              <button type="button" className="shrink-0 text-[11px] font-mono uppercase tracking-[0.14em] text-white/45 hover:text-white" onClick={openPaymentsPanel}>
+                Payments
+              </button>
             </div>
             <div className="mt-3 min-h-0 flex-1 overflow-y-auto px-5 pb-5">
               {listError && <p role="alert" className="mb-3 text-sm text-red-500">{listError}</p>}

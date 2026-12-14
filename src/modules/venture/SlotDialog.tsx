@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
+import { openPaymentsPanel } from './openPayments';
 import {
   beginSlotPurchase,
   confirmCashfreePayment,
@@ -179,6 +180,16 @@ export default function SlotDialog({ module }: { module: SlotModule }) {
           <div className="vl-pay__done">
             <p>{done}</p>
             <button type="button" className="vl-pay__submit" onClick={close}>Done</button>
+            <button
+              type="button"
+              className="vl-pay__back"
+              onClick={() => {
+                close();
+                openPaymentsPanel();
+              }}
+            >
+              Payments & invoices
+            </button>
           </div>
         ) : (
           <>

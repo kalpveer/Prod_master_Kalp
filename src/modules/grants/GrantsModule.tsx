@@ -6,6 +6,7 @@ import ToolChrome from '../ToolChrome';
 import ProducticaFooter from '../venture/ProducticaFooter';
 import { markWorkspaceOpen } from '../venture/landingGate';
 import { SlotPlus } from '../venture/SlotDialog';
+import { openPaymentsPanel } from '../venture/openPayments';
 import { openSlotDialog, readAccountQuota, SLOTS_CHANGED, type AccountQuota } from '../venture/slots';
 import { writeWorkspace } from '../workspace';
 import { ideaApi } from '../idea/ideaApi';
@@ -313,8 +314,11 @@ export default function GrantsModule() {
               <ContextCard source={source} input={input} validateHref={validateHref} asking={askingVenture} hasIdeas={Boolean(ideas?.length)} />
             </div>
             <div className="mx-5 mt-4 border-t border-white/10" />
-            <div className="px-5 pt-4">
+            <div className="px-5 pt-4 flex items-start justify-between gap-3">
               <p className="text-[10px] font-mono uppercase tracking-[0.3em] text-white/30">Saved shortlists</p>
+              <button type="button" className="shrink-0 text-[11px] font-mono uppercase tracking-[0.14em] text-white/45 hover:text-white" onClick={openPaymentsPanel}>
+                Payments
+              </button>
             </div>
             <div className="mt-3 min-h-0 flex-1 overflow-y-auto px-5 pb-5">
               {runs === null ? (

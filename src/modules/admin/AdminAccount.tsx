@@ -8,9 +8,11 @@ import {
   type AdminAccountRecord,
   type AdminGrantRun,
   type AdminIdeaReport,
+  type AdminInvoice,
 } from './adminApi';
 import { listStaffThreads, statusLabel, toolLabel, type SupportThread } from '../support/supportApi';
 import { isHttpUrl } from '../grants/linkify';
+import { asPaidOrder, buyerFromAccount, downloadInvoice, invoiceNumber } from '../venture/invoice';
 
 type Sheet = 'profile' | 'validations' | 'grants' | 'billing' | 'support';
 
@@ -33,6 +35,7 @@ interface Props {
   onBan: () => void;
   onDelete: () => void;
   onOpenSupport?: (threadId: string) => void;
+  invoices?: AdminInvoice[];
 }
 
 function when(value?: string | null) {
@@ -79,6 +82,7 @@ export default function AdminAccount({
   onBan,
   onDelete,
   onOpenSupport,
+  invoices = [],
 }: Props) {
   const [sheet, setSheet] = useState<Sheet>('profile');
   const [record, setRecord] = useState<AdminAccountRecord | null>(null);
@@ -308,14 +312,30 @@ export default function AdminAccount({
             <>
               <h2>Purchases</h2>
               {orders.length === 0 ? <p className="vl-admin__empty">No slot purchases.</p> : (
-                <ul className="vl-desk-table">
-                  {orders.map(order => (
-                    <li key={order.id}>
-                      <strong>{order.status}</strong>
-                      <span>{order.module === 'idea' ? 'Validate' : 'Grants'} · {order.slots} slots · {rupees(order.amount_paise, order.currency)}</span>
-                      <em>{when(order.paid_at || order.created_at)}</em>
-                    </li>
-                  ))}
+                <ul className="vl-desk-table vl-desk-table--invoice">
+                  {orders.map(order => {
+                    const bill = invoices.find(row => row.id === order.id);
+                    const paid = order.status === 'paid';
+                    return (
+                      <li key={order.id}>
+                        <strong>{paid ? (bill?.invoice_no || invoiceNumber(asPaidOrder({ ...order, invoice_no: bill?.invoice_no }))) : order.status}</strong>
+                        <span>{order.module === 'idea' ? 'Validate' : 'Grants'} · {order.slots} slots · {rupees(order.amount_paise, order.currency)}</span>
+                        <em>{when(order.paid_at || order.created_at)}</em>
+                        {paid && (
+                          <button
+                            type="button"
+                            className="vl-admin__btn"
+                            onClick={() => downloadInvoice(
+                              asPaidOrder({ ...order, invoice_no: bill?.invoice_no || order.invoice_no }),
+                              buyerFromAccount(account),
+                            )}
+                          >
+                            Invoice
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
               <h2>Codes redeemed</h2>

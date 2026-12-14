@@ -163,6 +163,31 @@ export async function confirmCashfreePayment(orderId: string): Promise<void> {
 }
 
 /** If Cashfree was paid but the browser closed before slots were added, credit them now. */
+export interface PaidOrder {
+  id: string;
+  module: SlotModule;
+  pack_id: string;
+  slots: number;
+  amount_paise: number;
+  currency: string;
+  paid_at: string | null;
+  created_at: string;
+  invoice_no: string | null;
+  provider: string | null;
+  provider_order_id: string | null;
+  provider_payment_id: string | null;
+}
+
+export async function listPaidOrders(): Promise<PaidOrder[]> {
+  const { data, error } = await getSupabase()
+    .from('slot_orders')
+    .select('id, module, pack_id, slots, amount_paise, currency, paid_at, created_at, invoice_no, provider, provider_order_id, provider_payment_id')
+    .eq('status', 'paid')
+    .order('paid_at', { ascending: false });
+  if (error) throw new Error(error.message || 'Could not load payments.');
+  return (data || []) as PaidOrder[];
+}
+
 export async function recoverPaidSlotOrders(): Promise<number> {
   const { data, error } = await getSupabase()
     .from('slot_orders')
