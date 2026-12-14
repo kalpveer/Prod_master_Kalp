@@ -67,7 +67,7 @@ export default function PaymentsPanel() {
     setBusyId(order.id);
     setError('');
     try {
-      downloadInvoice(order, await buyer());
+      await downloadInvoice(order, await buyer());
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -114,7 +114,7 @@ export default function PaymentsPanel() {
                   <em>{invoiceWhen(order)}</em>
                 </div>
                 <button type="button" disabled={busyId === order.id} onClick={() => void save(order)}>
-                  {busyId === order.id ? 'Opening…' : 'Download invoice'}
+                  {busyId === order.id ? 'Preparing PDF…' : 'Download PDF'}
                 </button>
               </li>
             ))}

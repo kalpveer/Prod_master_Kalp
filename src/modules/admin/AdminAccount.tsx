@@ -325,12 +325,12 @@ export default function AdminAccount({
                           <button
                             type="button"
                             className="vl-admin__btn"
-                            onClick={() => downloadInvoice(
+                            onClick={() => void downloadInvoice(
                               asPaidOrder({ ...order, invoice_no: bill?.invoice_no || order.invoice_no }),
                               buyerFromAccount(account),
                             )}
                           >
-                            Invoice
+                            Download
                           </button>
                         )}
                       </li>

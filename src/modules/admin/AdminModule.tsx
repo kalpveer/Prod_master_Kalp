@@ -692,35 +692,47 @@ function InvoiceDesk({
   }
   return (
     <section className="vl-admin__codes" aria-label="Invoices">
-      <p className="vl-admin__hint">Paid slot packs. Opening an invoice uses the same file the customer downloads.</p>
-      <ul className="vl-admin__code-list vl-invoice-list" data-lenis-prevent>
-        {invoices.map(row => (
-          <li key={row.id}>
-            <button type="button" className="vl-invoice-list__who" onClick={() => onOpenPerson(row.user_id)}>
-              <strong>{row.invoice_no || row.id.slice(0, 8)}</strong>
-              <span>
-                {row.username ? `@${row.username}` : row.email || 'Unknown'}
-                {' · '}
-                {row.module === 'grants' ? 'Grants' : 'Validate'}
-                {' · '}
-                {row.slots} {row.slots === 1 ? 'slot' : 'slots'}
-                {' · '}
-                {rupees(row.amount_paise)}
-              </span>
-            </button>
-            <em>{when(row.paid_at || row.created_at)}</em>
-            <button
-              type="button"
-              className="vl-admin__btn"
-              onClick={() => {
-                downloadInvoice(asPaidOrder(row), buyerFromAccount(row));
-              }}
-            >
-              Invoice
-            </button>
-          </li>
-        ))}
-      </ul>
+      <p className="vl-admin__hint">Paid slot packs. Download is the same PDF the customer gets.</p>
+      <div className="vl-invoices" data-lenis-prevent>
+        <table className="vl-invoices__table">
+          <thead>
+            <tr>
+              <th>Invoice</th>
+              <th>Account</th>
+              <th>Tool</th>
+              <th>Slots</th>
+              <th>Amount</th>
+              <th>Paid</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {invoices.map(row => (
+              <tr key={row.id}>
+                <td><strong>{row.invoice_no || row.id.slice(0, 8)}</strong></td>
+                <td>
+                  <button type="button" className="vl-invoices__who" onClick={() => onOpenPerson(row.user_id)}>
+                    {row.username ? `@${row.username}` : row.email || 'Unknown'}
+                  </button>
+                </td>
+                <td>{row.module === 'grants' ? 'Grants' : 'Validate'}</td>
+                <td>{row.slots}</td>
+                <td>{rupees(row.amount_paise)}</td>
+                <td>{when(row.paid_at || row.created_at)}</td>
+                <td>
+                  <button
+                    type="button"
+                    className="vl-admin__btn"
+                    onClick={() => void downloadInvoice(asPaidOrder(row), buyerFromAccount(row))}
+                  >
+                    Download
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
