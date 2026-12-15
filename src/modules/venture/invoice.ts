@@ -53,17 +53,47 @@ function description(order: PaidOrder) {
   return `Prepaid ${toolLabel(order.module)} slots (${n} ${n === 1 ? 'slot' : 'slots'})`;
 }
 
-function invoiceMarkup(order: PaidOrder, buyer: InvoiceBuyer) {
+async function logoDataUrl() {
+  const res = await fetch(`${window.location.origin}/8.png`);
+  if (!res.ok) return '';
+  const blob = await res.blob();
+  return await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+function waitForImages(root: HTMLElement) {
+  return Promise.all(
+    [...root.querySelectorAll('img')].map(img => {
+      if (img.complete) return Promise.resolve();
+      return new Promise<void>(resolve => {
+        img.onload = () => resolve();
+        img.onerror = () => resolve();
+      });
+    }),
+  );
+}
+
+function invoiceMarkup(order: PaidOrder, buyer: InvoiceBuyer, logoSrc: string) {
   const no = invoiceNumber(order);
   const amount = rupees(order.amount_paise);
   const payRef = order.provider_payment_id || order.provider_order_id || order.id;
   const paidVia = order.provider ? `Paid via ${esc(order.provider)}.` : 'Paid in full.';
+  const mark = logoSrc
+    ? `<img src="${logoSrc}" alt="Productica" width="48" height="48" style="width:48px;height:48px;border-radius:8px;object-fit:cover;flex:none;" />`
+    : '';
   return `
     <div style="width:680px;padding:48px 52px;background:#fff;color:#111;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.45;">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:24px;border-bottom:1px solid #ddd;padding-bottom:18px;margin-bottom:22px;">
-        <div>
-          <div style="font-size:22px;font-weight:700;letter-spacing:0.04em;">INVOICE</div>
-          <div style="margin-top:4px;font-size:12px;color:#444;">GST not applicable</div>
+        <div style="display:flex;align-items:center;gap:14px;">
+          ${mark}
+          <div>
+            <div style="font-size:22px;font-weight:700;letter-spacing:0.04em;">INVOICE</div>
+            <div style="margin-top:4px;font-size:12px;color:#444;">GST not applicable</div>
+          </div>
         </div>
         <div style="text-align:right;font-size:12px;">
           <div style="font-weight:700;">${esc(no)}</div>
@@ -154,11 +184,13 @@ export function buyerFromAccount(row: { email?: string | null; username?: string
 }
 
 export async function downloadInvoice(order: PaidOrder, buyer: InvoiceBuyer) {
+  const logoSrc = await logoDataUrl().catch(() => '');
   const host = document.createElement('div');
   host.style.cssText = 'position:fixed;left:0;top:0;width:794px;background:#fff;opacity:0;pointer-events:none;z-index:-1;';
-  host.innerHTML = invoiceMarkup(order, buyer);
+  host.innerHTML = invoiceMarkup(order, buyer, logoSrc);
   document.body.appendChild(host);
   const sheet = host.firstElementChild as HTMLElement;
+  await waitForImages(host);
   try {
     await html2pdf()
       .set({
